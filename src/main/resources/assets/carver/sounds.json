@@ -1,0 +1,73 @@
+{
+  "ski.glide": {
+    "subtitle": "subtitles.carver.ski.glide",
+    "sounds": [
+      "carver:ski/glide"
+    ]
+  },
+  "ski.carve": {
+    "subtitle": "subtitles.carver.ski.carve",
+    "sounds": [
+      {
+        "name": "carver:ski/glide",
+        "pitch": 0.75
+      }
+    ]
+  },
+  "ski.ice": {
+    "subtitle": "subtitles.carver.ski.ice",
+    "sounds": [
+      {
+        "name": "carver:ski/glide",
+        "pitch": 1.4,
+        "volume": 0.7
+      }
+    ]
+  },
+  "ski.brake": {
+    "subtitle": "subtitles.carver.ski.brake",
+    "sounds": [
+      {
+        "name": "carver:ski/glide",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "ski.wind": {
+    "sounds": [
+      "minecraft:item/elytra/elytra_loop"
+    ]
+  },
+  "ski.push": {
+    "subtitle": "subtitles.carver.ski.push",
+    "sounds": [
+      "minecraft:step/snow1",
+      "minecraft:step/snow2",
+      "minecraft:step/snow3",
+      "minecraft:step/snow4"
+    ]
+  },
+  "ski.land": {
+    "subtitle": "subtitles.carver.ski.land",
+    "sounds": [
+      {
+        "name": "minecraft:step/snow1",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:step/snow2",
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:step/snow3",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "ski.crash": {
+    "subtitle": "subtitles.carver.ski.crash",
+    "sounds": [
+      "minecraft:damage/fallbig"
+    ]
+  }
+}

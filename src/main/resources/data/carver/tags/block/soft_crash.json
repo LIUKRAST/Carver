@@ -1,0 +1,15 @@
+{
+  "values": [
+    "minecraft:snow",
+    "minecraft:snow_block",
+    "minecraft:powder_snow",
+    "#minecraft:wool",
+    "#minecraft:leaves",
+    "minecraft:hay_block",
+    "minecraft:slime_block",
+    "minecraft:honey_block",
+    "minecraft:moss_block",
+    "minecraft:sponge",
+    "minecraft:wet_sponge"
+  ]
+}
