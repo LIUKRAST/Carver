@@ -31,6 +31,6 @@ public record ServerboundSkiStatePacket(float heading, float turn, byte flags) i
         float heading = Mth.wrapDegrees(packet.heading);
         float turn = Mth.clamp(packet.turn, -1, 1);
         SkiPhysics.state(player).applyRemote(heading, turn, packet.flags);
-        PacketDistributor.sendToPlayersTrackingEntity(player, new ClientboundSkiStatePacket(player.getId(), heading, turn, packet.flags));
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new ClientboundSkiStatePacket(player.getId(), heading, turn, packet.flags));
     }
 }

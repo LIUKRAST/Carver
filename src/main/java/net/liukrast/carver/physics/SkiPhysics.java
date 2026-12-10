@@ -196,6 +196,7 @@ public class SkiPhysics {
         state.serverLastPos = pos;
         if(!skiing || last == null) {
             state.serverSpeed = 0;
+            state.pendingCrashImpact = 0;
             return;
         }
 
@@ -204,6 +205,7 @@ public class SkiPhysics {
         double distance = Math.sqrt(dx * dx + dz * dz);
         if(distance > TELEPORT_DISTANCE) distance = 0;
         state.serverSpeed = Math.max(distance, state.serverSpeed * SERVER_SPEED_DECAY);
+        if(state.pendingCrashImpact > 0) resolveCrash(player, state);
         if(distance <= 0 || !player.onGround()) return;
 
         SkiSurface surface = SkiSurface.at(player);
@@ -226,8 +228,14 @@ public class SkiPhysics {
     }
 
     public static void handleCrash(ServerPlayer player, float reportedImpact) {
-        if(!Float.isFinite(reportedImpact) || !isSkiing(player)) return;
+        if(!Float.isFinite(reportedImpact) || reportedImpact <= 0 || !isSkiing(player)) return;
         SkiState state = state(player);
+        state.pendingCrashImpact = Math.max(state.pendingCrashImpact, reportedImpact);
+    }
+
+    private static void resolveCrash(Player player, SkiState state) {
+        float reportedImpact = state.pendingCrashImpact;
+        state.pendingCrashImpact = 0;
         long now = player.level().getGameTime();
         if(now - state.lastCrashTime < CRASH_COOLDOWN) return;
 

@@ -12,11 +12,6 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Starts the looping ski sounds of every skiing player nearby (the local one included) when a layer becomes audible.
- * The loops then drive themselves, see {@link SkiLoopSound}. Layers whose sound event has no definition in
- * sounds.json are skipped, so a missing sound is silent instead of spamming the log.
- */
 public final class SkiSoundManager {
     private static final double RANGE = 48;
     private static final float AUDIBLE = 0.01f;
@@ -25,7 +20,6 @@ public final class SkiSoundManager {
 
     private SkiSoundManager() {}
 
-    /** What the layers need to know about a skier this tick. */
     public record Context(float speed, boolean grounded, SkiSurface surface, float carve) {}
 
     public static Context context(Player player) {

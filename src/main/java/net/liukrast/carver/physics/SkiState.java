@@ -67,11 +67,11 @@ public class SkiState {
     int airTicks;
     int stillTicks = Integer.MAX_VALUE;
 
-    // Server side only
     Vec3 serverLastPos;
     double serverSpeed;
     double wearProgress;
     long lastCrashTime = Long.MIN_VALUE;
+    float pendingCrashImpact;
 
     public void setInput(boolean forward, boolean back, boolean left, boolean right, boolean tuck) {
         this.inputForward = forward;

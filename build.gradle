@@ -38,7 +38,6 @@ sourceSets {
 }
 
 neoForge {
-    // Specify the version of NeoForge to use.
     version = project.neo_version
 
     parchment {
@@ -79,11 +78,16 @@ neoForge {
     }
 }
 
+configurations {
+    localRuntime
+    runtimeClasspath.extendsFrom localRuntime
+}
+
 dependencies {
-    implementation(jarJar("io.github.llamalad7:mixinextras-neoforge:0.5.0"))
+    implementation(jarJar("io.github.llamalad7:mixinextras-neoforge:0.5.5") { version { strictly "[0.5.0,)"; prefer "0.5.5" } })
 
     compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}")
-    runtimeOnly("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
+    localRuntime("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
 
     implementation fileTree(dir: "${rootDir}/libs", include: ['*.jar'])
 

@@ -6,11 +6,6 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 
-/**
- * One looping layer of a skier's sound. Every tick it asks its {@link SkiSoundLayer} for the target volume and pitch
- * and moves towards them smoothly, following the player. It stops itself once silent for a while,
- * {@link SkiSoundManager} starts a new one when the layer becomes audible again.
- */
 public class SkiLoopSound extends AbstractTickableSoundInstance {
     private static final float VOLUME_SMOOTHING = 0.25f;
     private static final float PITCH_SMOOTHING = 0.15f;

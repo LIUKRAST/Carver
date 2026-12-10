@@ -3,6 +3,7 @@ package net.liukrast.carver;
 import net.liukrast.carver.client.model.SkiModel;
 import net.liukrast.carver.client.renderer.SkiFirstPersonRenderer;
 import net.liukrast.carver.client.sound.SkiSoundManager;
+import net.liukrast.carver.client.trail.SkiTrails;
 import net.liukrast.carver.client.renderer.SkiItemRenderer;
 import net.liukrast.carver.registry.CarverItems;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -46,6 +47,8 @@ public class CarverClient {
         NeoForge.EVENT_BUS.addListener(this::movementInputUpdate);
         NeoForge.EVENT_BUS.addListener(SkiFirstPersonRenderer::onRenderHand);
         NeoForge.EVENT_BUS.addListener(SkiSoundManager::tick);
+        NeoForge.EVENT_BUS.addListener(SkiTrails::tick);
+        NeoForge.EVENT_BUS.addListener(SkiTrails::render);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, RenderPlayerEvent.Pre.class, this::renderPlayer);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, RenderPlayerEvent.Post.class, this::renderPlayer);
     }

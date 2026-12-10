@@ -8,6 +8,8 @@
   ],
   "client": [
     "CameraMixin",
+    "CapeLayerMixin",
+    "ElytraLayerMixin",
     "ItemInHandLayerMixin",
     "HumanoidModelMixin",
     "PlayerRendererMixin"

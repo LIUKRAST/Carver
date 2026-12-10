@@ -2,35 +2,31 @@
   "ski.glide": {
     "subtitle": "subtitles.carver.ski.glide",
     "sounds": [
-      "carver:ski/glide"
+      {
+        "name": "carver:ski_glide",
+        "stream": true
+      }
     ]
   },
   "ski.carve": {
     "subtitle": "subtitles.carver.ski.carve",
     "sounds": [
-      {
-        "name": "carver:ski/glide",
-        "pitch": 0.75
-      }
+      "carver:ski_glide"
     ]
   },
   "ski.ice": {
     "subtitle": "subtitles.carver.ski.ice",
     "sounds": [
       {
-        "name": "carver:ski/glide",
-        "pitch": 1.4,
-        "volume": 0.7
+        "name": "carver:ski_ice",
+        "stream": true
       }
     ]
   },
   "ski.brake": {
     "subtitle": "subtitles.carver.ski.brake",
     "sounds": [
-      {
-        "name": "carver:ski/glide",
-        "pitch": 0.55
-      }
+      "carver:ski_brake"
     ]
   },
   "ski.wind": {
@@ -67,7 +63,7 @@
   "ski.crash": {
     "subtitle": "subtitles.carver.ski.crash",
     "sounds": [
-      "minecraft:damage/fallbig"
+      "carver:ski_crash"
     ]
   }
 }

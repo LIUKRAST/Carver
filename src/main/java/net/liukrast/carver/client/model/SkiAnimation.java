@@ -3,12 +3,15 @@ package net.liukrast.carver.client.model;
 import net.liukrast.carver.CarverConfig;
 import net.liukrast.carver.physics.SkiPhysics;
 import net.liukrast.carver.physics.SkiState;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.liukrast.carver.world.item.SkisItem;
 import org.jetbrains.annotations.Nullable;
@@ -21,6 +24,9 @@ public class SkiAnimation {
     }
 
     public static final float CARRY_ARM_PITCH = -0.95f;
+    public static final float TUCK_LEG_PITCH = 0.5f;
+    public static final float TUCK_POLE_PITCH = 0.25f;
+    public static final float SKI_CAPE_MAX_ANGLE = 25f;
 
     @Nullable
     public static HumanoidArm carryArm(Player player) {
@@ -40,6 +46,23 @@ public class SkiAnimation {
         arm.xRot = CARRY_ARM_PITCH + (m.crouching ? 0.4f : 0);
         arm.yRot = -0.1f * s;
         arm.zRot = 0.05f * s;
+    }
+
+    public static void followBody(PoseStack poseStack, EntityModel<?> model, LivingEntity entity) {
+        if(!(model instanceof PlayerModel<?> pm) || !(entity instanceof Player player) || !SkiPhysics.state(player).isActive()) return;
+        pm.body.translateAndRotate(poseStack);
+    }
+
+    public static float poleTilt(ModelPart arm, Player player, float partialTick) {
+        float w = SkiPhysics.state(player).getTuckAnim(partialTick);
+        if(w <= 0) return 0;
+        return w * (TUCK_POLE_PITCH - arm.xRot);
+    }
+
+    public static float capeAngle(float angle, Player player) {
+        if(!SkiPhysics.state(player).isActive()) return angle;
+        if(player.isCrouching()) angle -= 25;
+        return Mth.clamp(angle, 6, SKI_CAPE_MAX_ANGLE);
     }
 
     public static void resetPose(HumanoidModel<?> m) {
@@ -113,8 +136,9 @@ public class SkiAnimation {
         pose(m.body, w, 0, 6, -1, 0.75f, 0, 0);
         pose(m.rightArm, w, -5, 7.5f, -2, -1.3f, -0.35f, 0.1f);
         pose(m.leftArm, w, 5, 7.5f, -2, -1.3f, 0.35f, -0.1f);
-        pose(m.rightLeg, w, -2.2f, 13, 4, 0, 0, 0);
-        pose(m.leftLeg, w, 2.2f, 13, 4, 0, 0, 0);
+        float legY = 24 - 12 * Mth.cos(TUCK_LEG_PITCH);
+        pose(m.rightLeg, w, -2.2f, legY, 5, -TUCK_LEG_PITCH, 0, 0);
+        pose(m.leftLeg, w, 2.2f, legY, 5, -TUCK_LEG_PITCH, 0, 0);
     }
 
     private static void snowplow(PlayerModel<?> m, float w) {

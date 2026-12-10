@@ -11,12 +11,7 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.function.Supplier;
 
-/**
- * The looping layers of the skiing sound and how loud each one is. Volumes are 0..1 before the config multiplier.
- * Speeds are in blocks per tick (max speed is 1.8 by default).
- */
 public enum SkiSoundLayer {
-    /** Soft continuous slide on snow (quieter on bare ground), ducked a bit while carving. */
     GLIDE(CarverSounds.SKI_GLIDE) {
         @Override
         float volume(Player player, SkiState state, SkiSoundManager.Context ctx) {
@@ -30,7 +25,6 @@ public enum SkiSoundLayer {
             return 0.85f + 0.35f * speedFactor(ctx.speed(), 1.2f);
         }
     },
-    /** Edges biting into the snow in a turn. */
     CARVE(CarverSounds.SKI_CARVE) {
         @Override
         float volume(Player player, SkiState state, SkiSoundManager.Context ctx) {
@@ -43,7 +37,6 @@ public enum SkiSoundLayer {
             return 0.9f + 0.2f * speedFactor(ctx.speed(), 1.2f);
         }
     },
-    /** Harder, brighter slide on ice. */
     ICE(CarverSounds.SKI_ICE) {
         @Override
         float volume(Player player, SkiState state, SkiSoundManager.Context ctx) {
@@ -56,7 +49,6 @@ public enum SkiSoundLayer {
             return 0.9f + 0.3f * speedFactor(ctx.speed(), 1.2f);
         }
     },
-    /** Side stop at full volume, snowplow softer. Fades out as the skier stops. */
     BRAKE(CarverSounds.SKI_BRAKE) {
         @Override
         float volume(Player player, SkiState state, SkiSoundManager.Context ctx) {
@@ -70,7 +62,6 @@ public enum SkiSoundLayer {
             return 0.9f + 0.2f * speedFactor(ctx.speed(), 0.8f);
         }
     },
-    /** Wind in the ears at high speed, only the local player hears their own. */
     WIND(CarverSounds.SKI_WIND) {
         @Override
         float volume(Player player, SkiState state, SkiSoundManager.Context ctx) {

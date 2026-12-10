@@ -18,7 +18,6 @@ public class PlayerMixin {
         if(SkiPhysics.travel((Player) (Object) this)) ci.cancel();
     }
 
-    /** No vanilla footsteps on skis (vibrations are kept): the ski sounds replace them. */
     @Inject(method = "getMovementEmission", at = @At("HEAD"), cancellable = true)
     private void skiMovementEmission(CallbackInfoReturnable<Entity.MovementEmission> cir) {
         if(SkiPhysics.isSkiing((Player) (Object) this)) cir.setReturnValue(Entity.MovementEmission.EVENTS);

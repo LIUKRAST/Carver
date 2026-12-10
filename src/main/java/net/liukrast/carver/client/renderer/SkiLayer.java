@@ -46,8 +46,11 @@ public class SkiLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abst
 
         if(SkiPhysics.isWearingSkis(player)) {
             ItemStack skis = player.getItemBySlot(EquipmentSlot.FEET);
+            boolean flatSkis = SkiPhysics.state(player).isActive();
+            float rightTilt = SkiAnimation.poleTilt(pm.rightArm, player, partialTick);
+            float leftTilt = SkiAnimation.poleTilt(pm.leftArm, player, partialTick);
             patterns.renderWithPatterns(model, skis, buffer, buffer.getBuffer(model.renderType(SkiModel.TEXTURE)),
-                    (m, vc, color) -> renderEquipment(m, pm, poseStack, vc, packedLight, color));
+                    (m, vc, color) -> renderEquipment(m, pm, poseStack, vc, packedLight, color, flatSkis, rightTilt, leftTilt));
         }
 
         HumanoidArm carryArm = SkiAnimation.carryArm(player);
@@ -73,22 +76,24 @@ public class SkiLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abst
         ps.popPose();
     }
 
-    private static void renderEquipment(SkiModel model, PlayerModel<?> pm, PoseStack ps, VertexConsumer vc, int light, int color) {
+    private static void renderEquipment(SkiModel model, PlayerModel<?> pm, PoseStack ps, VertexConsumer vc, int light, int color, boolean flatSkis, float rightTilt, float leftTilt) {
         for(ModelPart leg : new ModelPart[]{pm.rightLeg, pm.leftLeg}) {
             ps.pushPose();
             leg.translateAndRotate(ps);
-            ps.translate(0, 13/16f, 12/16f);
+            ps.translate(0, 12/16f, 0);
+            if(flatSkis && leg.xRot != 0) ps.mulPose(Axis.XP.rotation(-leg.xRot));
+            ps.translate(0, 1/16f, 12/16f);
             model.renderSkiOnly(ps, vc, light, OverlayTexture.NO_OVERLAY, color);
             ps.popPose();
         }
-        renderPoleOnArm(model, pm.rightArm, ps, vc, light, true, color);
-        renderPoleOnArm(model, pm.leftArm, ps, vc, light, false, color);
+        renderPoleOnArm(model, pm.rightArm, ps, vc, light, true, color, rightTilt);
+        renderPoleOnArm(model, pm.leftArm, ps, vc, light, false, color, leftTilt);
     }
 
-    private static void renderPoleOnArm(SkiModel model, ModelPart arm, PoseStack ps, VertexConsumer vc, int light, boolean isRightArm, int color) {
+    private static void renderPoleOnArm(SkiModel model, ModelPart arm, PoseStack ps, VertexConsumer vc, int light, boolean isRightArm, int color, float tilt) {
         ps.pushPose();
         arm.translateAndRotate(ps);
-        model.renderPoleInHand(ps, vc, light, isRightArm, 0, color);
+        model.renderPoleInHand(ps, vc, light, isRightArm, tilt, color);
         ps.popPose();
     }
 }

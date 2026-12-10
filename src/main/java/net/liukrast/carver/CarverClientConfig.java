@@ -14,6 +14,8 @@ public class CarverClientConfig {
     public static final ModConfigSpec.DoubleValue ARM_DISTANCE;
     public static final ModConfigSpec.DoubleValue SKI_VOLUME;
     public static final ModConfigSpec.BooleanValue WIND_SOUND;
+    public static final ModConfigSpec.IntValue TRAIL_DURATION;
+    public static final ModConfigSpec.IntValue TRAIL_MAX_CELLS;
 
     static {
         var builder = new ModConfigSpec.Builder();
@@ -34,6 +36,11 @@ public class CarverClientConfig {
         builder.push("sounds");
         SKI_VOLUME = builder.comment("Volume multiplier of all the ski sounds, 0 mutes them").defineInRange("skiVolume", 1.0, 0, 2);
         WIND_SOUND = builder.comment("Play the wind sound at high speed").define("windSound", true);
+        builder.pop();
+
+        builder.push("trails");
+        TRAIL_DURATION = builder.comment("Seconds the ski trails stay on snow and ice before fading away, 0 disables them").defineInRange("trailDuration", 90, 0, 1800);
+        TRAIL_MAX_CELLS = builder.comment("Maximum amount of block faces holding trails at once, the oldest are removed first").defineInRange("trailMaxCells", 8192, 256, 16384);
         builder.pop();
 
         SPEC = builder.build();
