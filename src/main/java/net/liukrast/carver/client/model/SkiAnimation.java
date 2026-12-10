@@ -25,7 +25,7 @@ public class SkiAnimation {
 
     public static final float CARRY_ARM_PITCH = -0.95f;
     public static final float TUCK_LEG_PITCH = 0.5f;
-    public static final float TUCK_POLE_PITCH = 0.1f;
+    public static final float TUCK_POLE_PITCH = -0.3f;
     public static final float SKI_CAPE_MAX_ANGLE = 25f;
 
     @Nullable
