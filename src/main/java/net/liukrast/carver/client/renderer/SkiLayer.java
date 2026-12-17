@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.liukrast.carver.client.model.SkiAnimation;
 import net.liukrast.carver.client.model.SkiModel;
+import net.liukrast.carver.client.model.SnowboardModel;
 import net.liukrast.carver.physics.SkiPhysics;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.EntityModelSet;
@@ -30,11 +31,13 @@ public class SkiLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abst
     private static final float CARRY_CONTACT = 11f;
 
     private final SkiModel model;
+    private final SnowboardModel boardModel;
     private final SkiPatternRenderer patterns;
 
     public SkiLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent, EntityModelSet models) {
         super(parent);
         this.model = new SkiModel(models.bakeLayer(SkiModel.LAYER));
+        this.boardModel = new SnowboardModel(models.bakeLayer(SnowboardModel.LAYER));
         this.patterns = new SkiPatternRenderer(models);
     }
 
@@ -44,7 +47,14 @@ public class SkiLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abst
                        float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
         PlayerModel<AbstractClientPlayer> pm = getParentModel();
 
-        if(SkiPhysics.isWearingSkis(player)) {
+        if(SkiPhysics.isSnowboarding(player)) {
+            ItemStack board = player.getItemBySlot(EquipmentSlot.FEET);
+            poseStack.pushPose();
+            SkiBodyTransform.applyBoard(poseStack);
+            var vc = ItemRenderer.getFoilBufferDirect(buffer, boardModel.renderType(SnowboardModel.TEXTURE), false, board.hasFoil());
+            boardModel.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY);
+            poseStack.popPose();
+        } else if(SkiPhysics.isWearingSkis(player)) {
             ItemStack skis = player.getItemBySlot(EquipmentSlot.FEET);
             boolean flatSkis = SkiPhysics.state(player).isActive();
             float rightTilt = SkiAnimation.poleTilt(pm.rightArm, player, partialTick);
@@ -79,10 +89,7 @@ public class SkiLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<Abst
     private static void renderEquipment(SkiModel model, PlayerModel<?> pm, PoseStack ps, VertexConsumer vc, int light, int color, boolean flatSkis, float rightTilt, float leftTilt) {
         for(ModelPart leg : new ModelPart[]{pm.rightLeg, pm.leftLeg}) {
             ps.pushPose();
-            leg.translateAndRotate(ps);
-            ps.translate(0, 12/16f, 0);
-            if(flatSkis && leg.xRot != 0) ps.mulPose(Axis.XP.rotation(-leg.xRot));
-            ps.translate(0, 1/16f, 12/16f);
+            SkiBodyTransform.applySki(ps, leg, flatSkis);
             model.renderSkiOnly(ps, vc, light, OverlayTexture.NO_OVERLAY, color);
             ps.popPose();
         }

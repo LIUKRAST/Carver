@@ -4,6 +4,7 @@ import net.liukrast.carver.CarverClientConfig;
 import net.liukrast.carver.CarverConfig;
 import net.liukrast.carver.CarverConstants;
 import net.liukrast.carver.network.protocol.ClientboundSkiStatePacket;
+import net.liukrast.carver.network.protocol.ServerboundSkiBailPacket;
 import net.liukrast.carver.network.protocol.ServerboundSkiCrashPacket;
 import net.liukrast.carver.network.protocol.ServerboundSkiStatePacket;
 import net.liukrast.carver.registry.CarverAttachmentTypes;
@@ -11,7 +12,8 @@ import net.liukrast.carver.registry.CarverDamageTypes;
 import net.liukrast.carver.registry.CarverSounds;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.liukrast.carver.world.item.SkisItem;
+import net.liukrast.carver.world.item.SnowGearItem;
+import net.liukrast.carver.world.item.SnowboardItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -19,6 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
@@ -42,7 +45,7 @@ public class SkiPhysics {
     private static final float MAX_VISUAL_OFFSET = 1.5f;
     private static final float MAX_SINK_LIFT = 0.25f;
     private static final double SINK_TOLERANCE = 0.05;
-    private static final float SINK_LIFT_SMOOTHING = 0.5f;
+    public static final float SINK_LIFT_SMOOTHING = 0.5f;
     private static final float MAX_GROUND_VISUAL_OFFSET = 0.6f;
     private static final float VISUAL_BLEND_SPEED = 0.3f;
     private static final float REMOTE_HEADING_SMOOTHING = 0.5f;
@@ -60,6 +63,7 @@ public class SkiPhysics {
     private static final int LAND_MIN_AIR_TICKS = 6;
     private static final double SPRAY_MIN_TURN = 0.2;
     private static final double SPRAY_PER_TICK = 4;
+    public static final float SNOWBOARD_STANCE = 90;
 
     private SkiPhysics() {}
 
@@ -68,7 +72,15 @@ public class SkiPhysics {
     }
 
     public static boolean isWearingSkis(LivingEntity entity) {
-        return entity.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof SkisItem;
+        return entity.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof SnowGearItem;
+    }
+
+    public static boolean isSnowboarding(LivingEntity entity) {
+        return entity.getItemBySlot(EquipmentSlot.FEET).getItem() instanceof SnowboardItem;
+    }
+
+    public static float bodyRot(Player player, float heading) {
+        return isSnowboarding(player) ? heading + SNOWBOARD_STANCE : heading;
     }
 
     public static boolean isSkiing(Player player) {
@@ -106,7 +118,7 @@ public class SkiPhysics {
                 player.oBob = 0;
             }
         }
-        player.yBodyRot = state.heading;
+        player.yBodyRot = bodyRot(player, state.heading);
         updateAnimation(player, state);
     }
 
@@ -122,7 +134,7 @@ public class SkiPhysics {
     public static void startTracking(ServerPlayer tracker, Player target) {
         SkiState state = state(target);
         if(!state.active) return;
-        PacketDistributor.sendToPlayer(tracker, new ClientboundSkiStatePacket(target.getId(), state.heading, state.turn, (byte) state.flags));
+        PacketDistributor.sendToPlayer(tracker, new ClientboundSkiStatePacket(target.getId(), state.heading, state.turn, state.flags));
     }
 
     public static boolean travel(Player player) {
@@ -136,7 +148,9 @@ public class SkiPhysics {
         player.setSprinting(false);
 
         boolean grounded = player.onGround() && !state.jumped;
+        boolean wasGrounded = state.isGrounded();
         state.jumped = false;
+        boolean tricking = !grounded && state.inputJump;
         boolean braking = grounded && state.inputBack;
         int sideBrake = braking ? (state.inputRight ? 1 : 0) - (state.inputLeft ? 1 : 0) : 0;
         boolean tucking = state.inputTuck && !braking;
@@ -145,7 +159,7 @@ public class SkiPhysics {
         if(state.crashCooldown > 0) state.crashCooldown--;
 
         Vec3 velocity = player.getDeltaMovement();
-        steer(state, velocity, grounded, tucking, sideBrake);
+        steer(state, velocity, grounded, tucking, sideBrake, tricking);
 
         float yaw = state.heading * Mth.DEG_TO_RAD;
         Vec3 forward = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
@@ -177,6 +191,7 @@ public class SkiPhysics {
         Vec3 after = player.getDeltaMovement();
         double vy = player.verticalCollision && !player.verticalCollisionBelow ? Math.min(velocity.y, 0) : velocity.y;
         player.setDeltaMovement(after.x, vy, after.z);
+        if(!wasGrounded && player.onGround() && !cleanLanding(state)) bail(player);
 
         updateVisualOffset(player, state, (float) displacement);
         state.flags = (tucking ? SkiState.FLAG_TUCK : 0)
@@ -184,7 +199,11 @@ public class SkiPhysics {
                 | (sideBrake != 0 ? SkiState.FLAG_SIDE_BRAKE : 0)
                 | (sideBrake > 0 ? SkiState.FLAG_SIDE_RIGHT : 0)
                 | (state.pushCooldown * 2 > CarverConfig.PUSH_COOLDOWN.get() ? SkiState.FLAG_PUSH : 0)
-                | (player.onGround() ? SkiState.FLAG_GROUNDED : 0);
+                | (player.onGround() ? SkiState.FLAG_GROUNDED : 0)
+                | (tricking && state.inputForward ? SkiState.FLAG_FLIP_FORWARD : 0)
+                | (tricking && state.inputBack ? SkiState.FLAG_FLIP_BACK : 0)
+                | (tricking && state.inputLeft ? SkiState.FLAG_SPIN_LEFT : 0)
+                | (tricking && state.inputRight ? SkiState.FLAG_SPIN_RIGHT : 0);
 
         player.calculateEntityAnimation(false);
         return true;
@@ -221,13 +240,18 @@ public class SkiPhysics {
     }
 
     private static void detectCrash(SkiState state, Vec3 before, Vec3 after) {
-        double impact = Math.sqrt(Mth.square(before.x - after.x) + Mth.square(before.z - after.z));
-        if(state.crashCooldown > 0 || impact <= CarverConfig.CRASH_MIN_SPEED.get()) return;
-        state.crashCooldown = CRASH_COOLDOWN;
-        PacketDistributor.sendToServer(new ServerboundSkiCrashPacket((float) impact));
+        float impact = crashImpact(state, before, after);
+        if(impact > 0) PacketDistributor.sendToServer(new ServerboundSkiCrashPacket(impact));
     }
 
-    public static void handleCrash(ServerPlayer player, float reportedImpact) {
+    public static float crashImpact(SkiState state, Vec3 before, Vec3 after) {
+        double impact = Math.sqrt(Mth.square(before.x - after.x) + Mth.square(before.z - after.z));
+        if(state.crashCooldown > 0 || impact <= CarverConfig.CRASH_MIN_SPEED.get()) return 0;
+        state.crashCooldown = CRASH_COOLDOWN;
+        return (float) impact;
+    }
+
+    public static void handleCrash(Player player, float reportedImpact) {
         if(!Float.isFinite(reportedImpact) || reportedImpact <= 0 || !isSkiing(player)) return;
         SkiState state = state(player);
         state.pendingCrashImpact = Math.max(state.pendingCrashImpact, reportedImpact);
@@ -249,13 +273,36 @@ public class SkiPhysics {
         state.lastCrashTime = now;
 
         float damage = (float) ((impact - minSpeed) * CarverConfig.CRASH_DAMAGE_MULTIPLIER.get() * hardness);
+        applyCrash(player, damage, hardness < 1 ? 0.7f : 1f);
+    }
+
+    public static void handleBail(Player player) {
+        if(player.level().isClientSide || !isSkiing(player)) return;
+        SkiState state = state(player);
+        long now = player.level().getGameTime();
+        if(now - state.lastCrashTime < CRASH_COOLDOWN) return;
+        state.lastCrashTime = now;
+        applyCrash(player, CarverConfig.BAIL_DAMAGE.get().floatValue(), 0.85f);
+    }
+
+    private static void applyCrash(Player player, float damage, float pitch) {
         if(damage <= 0) return;
         player.hurt(player.damageSources().source(CarverDamageTypes.SKI_CRASH), damage);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), CarverSounds.SKI_CRASH.get(), SoundSource.PLAYERS,
-                (float) Math.min(1, 0.4 + damage / 10), (hardness < 1 ? 0.7f : 1f) * (0.9f + player.getRandom().nextFloat() * 0.2f));
+                Math.min(1, 0.4f + damage / 10), pitch * (0.9f + player.getRandom().nextFloat() * 0.2f));
 
         int skiDamage = Mth.ceil(damage * CarverConfig.CRASH_SKI_WEAR.get());
         if(skiDamage > 0) player.getItemBySlot(EquipmentSlot.FEET).hurtAndBreak(skiDamage, player, EquipmentSlot.FEET);
+    }
+
+    private static boolean cleanLanding(SkiState state) {
+        double tolerance = CarverConfig.LANDING_TOLERANCE.get();
+        return Math.abs(Mth.wrapDegrees(state.flip)) <= tolerance && Math.abs(Mth.wrapDegrees(state.spin)) <= tolerance;
+    }
+
+    private static void bail(Player player) {
+        player.setDeltaMovement(player.getDeltaMovement().scale(CarverConfig.BAIL_SPEED_KEPT.get()));
+        PacketDistributor.sendToServer(ServerboundSkiBailPacket.INSTANCE);
     }
 
 
@@ -276,7 +323,7 @@ public class SkiPhysics {
         return hardness;
     }
 
-    private static void steer(SkiState state, Vec3 velocity, boolean grounded, boolean tucking, int sideBrake) {
+    private static void steer(SkiState state, Vec3 velocity, boolean grounded, boolean tucking, int sideBrake, boolean tricking) {
         double speed = velocity.horizontalDistance();
         if(sideBrake != 0) {
             state.turn = 0;
@@ -296,7 +343,7 @@ public class SkiPhysics {
         if(tucking) scaledRate *= CarverConfig.TUCK_TURN_MULTIPLIER.get();
         if(!grounded) scaledRate *= CarverConfig.AIR_TURN_MULTIPLIER.get();
 
-        int input = (state.inputRight ? 1 : 0) - (state.inputLeft ? 1 : 0);
+        int input = tricking ? 0 : (state.inputRight ? 1 : 0) - (state.inputLeft ? 1 : 0);
         float target = (float) (input * scaledRate);
         state.turnVelocity += (target - state.turnVelocity) * CarverConfig.TURN_SMOOTHING.get().floatValue();
         state.heading = Mth.wrapDegrees(state.heading + state.turnVelocity);
@@ -342,7 +389,7 @@ public class SkiPhysics {
 
         boolean pushed = false;
         double pushMax = CarverConfig.PUSH_MAX_SPEED.get();
-        if(state.inputForward && !braking && state.pushCooldown == 0 && vf * vf + vl * vl < pushMax * pushMax) {
+        if(state.inputForward && !braking && state.pushCooldown == 0 && !isSnowboarding(player) && vf * vf + vl * vl < pushMax * pushMax) {
             vf = Math.max(vf, Math.min(vf + CarverConfig.PUSH_STRENGTH.get(), pushMax));
             state.pushCooldown = CarverConfig.PUSH_COOLDOWN.get();
             pushed = true;
@@ -378,15 +425,15 @@ public class SkiPhysics {
         state.visualOffset = Mth.clamp(offset, -MAX_VISUAL_OFFSET, MAX_VISUAL_OFFSET);
     }
 
-    private static float sinkDepth(Player player) {
-        var level = player.level();
-        BlockPos pos = BlockPos.containing(player.getX(), player.getY() + 1.0E-4, player.getZ());
+    public static float sinkDepth(Entity entity) {
+        var level = entity.level();
+        BlockPos pos = BlockPos.containing(entity.getX(), entity.getY() + 1.0E-4, entity.getZ());
         BlockState block = level.getBlockState(pos);
-        VoxelShape collision = block.getCollisionShape(level, pos, CollisionContext.of(player));
+        VoxelShape collision = block.getCollisionShape(level, pos, CollisionContext.of(entity));
         boolean snow = block.getBlock() instanceof SnowLayerBlock;
         if(collision.isEmpty() && !snow) return 0;
         double walkTop = pos.getY() + (collision.isEmpty() ? 0 : collision.max(Direction.Axis.Y));
-        if(Math.abs(player.getY() - walkTop) > SINK_TOLERANCE) return 0;
+        if(Math.abs(entity.getY() - walkTop) > SINK_TOLERANCE) return 0;
         double visualTop = pos.getY() + block.getShape(level, pos).max(Direction.Axis.Y);
         return Mth.clamp((float) (visualTop - walkTop), 0, MAX_SINK_LIFT);
     }
@@ -438,6 +485,8 @@ public class SkiPhysics {
         state.wasPushing = pushing;
         state.pushAnim += ((state.pushTicks < Math.max(1, CarverConfig.PUSH_COOLDOWN.get()) ? 1 : 0) - state.pushAnim) * 0.35f;
 
+        updateTricks(state, grounded);
+
         if(!grounded) state.airTicks++;
         else {
             if(state.airTicks >= LAND_MIN_AIR_TICKS)
@@ -447,6 +496,25 @@ public class SkiPhysics {
 
         if(grounded && speed > SCRAPE_MIN_SPEED) scrapeParticles(player, dx, dz, speed);
         if(grounded && speed > SPRAY_MIN_SPEED) sprayParticles(player, state, dx, dz, speed, side);
+    }
+
+    private static void updateTricks(SkiState state, boolean grounded) {
+        state.flipO = state.flip;
+        state.spinO = state.spin;
+        if(grounded) {
+            state.flip = state.flipO = 0;
+            state.spin = state.spinO = 0;
+            state.flipVelocity = 0;
+            state.spinVelocity = 0;
+            return;
+        }
+        float accel = CarverConfig.TRICK_ACCELERATION.get().floatValue();
+        float flipTarget = state.getFlipDirection() * CarverConfig.FLIP_SPEED.get().floatValue();
+        float spinTarget = state.getSpinDirection() * CarverConfig.SPIN_SPEED.get().floatValue();
+        state.flipVelocity += (flipTarget - state.flipVelocity) * accel;
+        state.spinVelocity += (spinTarget - state.spinVelocity) * accel;
+        state.flip += state.flipVelocity;
+        state.spin += state.spinVelocity;
     }
 
     private static void sprayParticles(Player player, SkiState state, double dx, double dz, double speed, int side) {
@@ -537,6 +605,8 @@ public class SkiPhysics {
         state.plowAnim = state.plowAnimO = 0;
         state.sideAnim = state.sideAnimO = 0;
         state.pushAnim = state.pushAnimO = 0;
+        state.flip = state.flipO = state.flipVelocity = 0;
+        state.spin = state.spinO = state.spinVelocity = 0;
         state.pushTicks = Integer.MAX_VALUE;
         state.wasPushing = false;
         state.ticksSinceSync = SYNC_INTERVAL;
@@ -568,7 +638,7 @@ public class SkiPhysics {
         state.lastSentHeading = state.heading;
         state.lastSentTurn = state.turn;
         state.lastSentFlags = state.flags;
-        PacketDistributor.sendToServer(new ServerboundSkiStatePacket(state.heading, state.turn, (byte) state.flags));
+        PacketDistributor.sendToServer(new ServerboundSkiStatePacket(state.heading, state.turn, state.flags));
     }
 
     private static double approachZero(double value, double amount) {

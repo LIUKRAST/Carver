@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.liukrast.carver.CarverClientConfig;
@@ -19,9 +20,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.liukrast.carver.world.entity.SledEntity;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
@@ -44,9 +48,14 @@ public final class SkiTrails {
     private static final float SAMPLES_PER_BLOCK = 32;
     private static final float SKI_HALF_WIDTH = 1.5f;
     private static final float SIDE_HALF_WIDTH = 7f;
+    private static final float BOARD_HALF_WIDTH = 4f;
+    private static final float SLED_HALF_WIDTH = 1f;
+    private static final double SLED_RUNNER_OFFSET = 5.5 / 16;
+    private static final int MODE_SIDE = 1;
+    private static final int MODE_SKIS = 2;
+    private static final int MODE_BOARD = 3;
+    private static final int MODE_SLED = 4;
     private static final float ICE_HALF_WIDTH = 0.5f;
-    private static final float SKI_GAP = 0.14f;
-    private static final float PLOW_GAP = 0.3f;
     private static final float SIDE_THRESHOLD = 0.5f;
     private static final float MAX_FADE_TICKS = 200;
     private static final int VALIDATE_INTERVAL = 10;
@@ -67,6 +76,7 @@ public final class SkiTrails {
     private static final List<Cell> DIRTY = new ArrayList<>();
     private static final IntArrayList FREE_SLOTS = new IntArrayList();
     private static final Map<Integer, Track> TRACKS = new HashMap<>();
+    private static final IntOpenHashSet ACTIVE = new IntOpenHashSet();
     private static final BlockPos.MutableBlockPos POS = new BlockPos.MutableBlockPos();
     @Nullable
     private static DynamicTexture texture;
@@ -148,50 +158,65 @@ public final class SkiTrails {
         }
 
         var camera = mc.gameRenderer.getMainCamera().getPosition();
-        TRACKS.keySet().removeIf(id -> !(mc.level.getEntity(id) instanceof Player));
+        ACTIVE.clear();
         for(Player player : mc.level.players()) {
-            var state = SkiPhysics.state(player);
-            if(!state.isActive() || !player.onGround() || player.distanceToSqr(camera) > RANGE * RANGE) {
-                TRACKS.remove(player.getId());
-                continue;
-            }
+            if(!SkiPhysics.state(player).isActive() || !player.onGround() || player.distanceToSqr(camera) > RANGE * RANGE) continue;
             record(mc.level, player);
         }
+        for(Entity entity : mc.level.entitiesForRendering()) {
+            if(entity instanceof SledEntity sled && sled.onGround() && sled.distanceToSqr(camera) <= RANGE * RANGE) record(mc.level, sled);
+        }
+        TRACKS.keySet().retainAll(ACTIVE);
 
         rebuild(duration);
     }
 
     private static void record(Level level, Player player) {
         var state = SkiPhysics.state(player);
-        int mode = Mth.abs(state.getSideAnim(1)) > SIDE_THRESHOLD ? 1 : 2;
-        Track track = TRACKS.computeIfAbsent(player.getId(), id -> new Track());
+        boolean board = SkiPhysics.isSnowboarding(player);
+        boolean side = Mth.abs(state.getSideAnim(1)) > SIDE_THRESHOLD;
+        int mode = side ? MODE_SIDE : board ? MODE_BOARD : MODE_SKIS;
+        float half = side ? SIDE_HALF_WIDTH : board ? BOARD_HALF_WIDTH : SKI_HALF_WIDTH;
+        Vec3[] feet = SkiFeet.positions(player);
+        Vec3[] lanes = mode == MODE_SKIS ? feet : new Vec3[]{feet[0].add(feet[1]).scale(0.5)};
+        record(level, player, mode, half, state.getHeading(), lanes);
+    }
+
+    private static void record(Level level, SledEntity sled) {
+        float yaw = sled.getYRot() * Mth.DEG_TO_RAD;
+        double rx = -Mth.cos(yaw) * SLED_RUNNER_OFFSET;
+        double rz = -Mth.sin(yaw) * SLED_RUNNER_OFFSET;
+        Vec3 pos = sled.position();
+        record(level, sled, MODE_SLED, SLED_HALF_WIDTH, sled.getYRot(), new Vec3[]{pos.add(rx, 0, rz), pos.add(-rx, 0, -rz)});
+    }
+
+    private static void record(Level level, Entity entity, int mode, float half, float heading, Vec3[] points) {
+        ACTIVE.add(entity.getId());
+        Track track = TRACKS.computeIfAbsent(entity.getId(), id -> new Track());
         if(track.mode != mode) {
             track.lanes[0] = track.lanes[1] = null;
             track.mode = mode;
         }
 
-        float yaw = state.getHeading() * Mth.DEG_TO_RAD;
+        float yaw = heading * Mth.DEG_TO_RAD;
         float rightX = -Mth.cos(yaw);
         float rightZ = -Mth.sin(yaw);
-        double mx = player.getX() - player.xo;
-        double mz = player.getZ() - player.zo;
+        double mx = entity.getX() - entity.xo;
+        double mz = entity.getZ() - entity.zo;
         double motion = Math.sqrt(mx * mx + mz * mz);
         float lx = motion > MIN_MOTION ? (float) (-mz / motion) : rightX;
         float lz = motion > MIN_MOTION ? (float) (mx / motion) : rightZ;
 
-        float gap = Mth.lerp(state.getPlowAnim(1), SKI_GAP, PLOW_GAP);
-        float half = mode == 1 ? SIDE_HALF_WIDTH : SKI_HALF_WIDTH;
         Long2ObjectOpenHashMap<Surface> columns = new Long2ObjectOpenHashMap<>();
-        for(int i = 0; i < mode; i++) {
-            float offset = mode == 1 ? 0 : (i == 0 ? -gap : gap);
-            double x = player.getX() + rightX * offset;
-            double z = player.getZ() + rightZ * offset;
+        for(int i = 0; i < points.length; i++) {
+            double x = points[i].x;
+            double z = points[i].z;
             Lane lane = track.lanes[i];
             if(lane != null) {
                 double dx = x - lane.x;
                 double dz = z - lane.z;
                 double dist = Math.sqrt(dx * dx + dz * dz);
-                if(dist <= MAX_STEP) stroke(level, player.getY(), columns, lane, x, z, lx, lz, dist, half);
+                if(dist <= MAX_STEP) stroke(level, entity.getY(), columns, lane, x, z, lx, lz, dist, half);
             }
             if(lane == null) track.lanes[i] = lane = new Lane();
             lane.x = x;

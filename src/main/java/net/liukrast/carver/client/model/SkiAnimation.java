@@ -1,5 +1,6 @@
 package net.liukrast.carver.client.model;
 
+import net.liukrast.carver.CarverClientConfig;
 import net.liukrast.carver.CarverConfig;
 import net.liukrast.carver.physics.SkiPhysics;
 import net.liukrast.carver.physics.SkiState;
@@ -13,6 +14,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.liukrast.carver.world.item.SkisItem;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,6 +29,10 @@ public class SkiAnimation {
     public static final float TUCK_LEG_PITCH = 0.5f;
     public static final float TUCK_POLE_PITCH = -0.3f;
     public static final float SKI_CAPE_MAX_ANGLE = 25f;
+    public static final float BOARD_KNEE = 0.45f;
+    public static final float BOARD_TUCK_KNEE = 0.85f;
+    public static final float BOARD_BODY_PITCH = 0.25f;
+    public static final float BOARD_LEG_X = 4.2f;
 
     @Nullable
     public static HumanoidArm carryArm(Player player) {
@@ -78,7 +84,12 @@ public class SkiAnimation {
 
         SkiState state = SkiPhysics.state(player);
         float partialTick = Mth.clamp(ageInTicks - player.tickCount, 0, 1);
-        float curve = state.getTurnAnim(partialTick);
+        float curve = Mth.clamp(state.getTurnAnim(partialTick) + slopeCurve(state, partialTick), -1, 1);
+        if(SkiPhysics.isSnowboarding(player)) {
+            snowboard(m, state, partialTick, curve);
+            m.hat.copyFrom(m.head);
+            return;
+        }
 
         m.head.x = curve(curve, -3, 0, 3);
         m.head.y = curve(curve, 8, 0, 8);
@@ -127,6 +138,49 @@ public class SkiAnimation {
         float push = state.getPushAnim(partialTick) * Mth.sin(Mth.PI * state.getPushProgress(partialTick, CarverConfig.PUSH_COOLDOWN.get()));
         push(m, push, state.getPushSide());
         m.hat.copyFrom(m.head);
+    }
+
+    private static void snowboard(PlayerModel<?> m, SkiState state, float partialTick, float curve) {
+        float tuck = state.getTuckAnim(partialTick);
+        float brake = Math.max(state.getPlowAnim(partialTick), Mth.abs(state.getSideAnim(partialTick)));
+        float knee = Mth.lerp(tuck, BOARD_KNEE, BOARD_TUCK_KNEE) + 0.15f * brake;
+        float legY = 24 - 12 * Mth.cos(knee);
+        float legZ = 12 * Mth.sin(knee);
+        float pitch = BOARD_BODY_PITCH + 0.35f * curve - 0.35f * brake + 0.3f * tuck;
+        float bodyY = legY - 12;
+        float bodyZ = legZ - 12 * Mth.sin(pitch);
+        float shoulderY = bodyY + 2 * Mth.cos(pitch);
+        float shoulderZ = bodyZ + 2 * Mth.sin(pitch);
+        float spread = 0.55f + 0.3f * brake - 0.25f * tuck;
+
+        m.head.x = 0;
+        m.head.y = bodyY;
+        m.head.z = bodyZ;
+        m.head.yRot = Mth.clamp(m.head.yRot, -Mth.HALF_PI, Mth.HALF_PI);
+        m.head.zRot = 0;
+
+        m.body.setPos(0, bodyY, bodyZ);
+        m.body.setRotation(pitch, 0, 0);
+
+        m.rightArm.setPos(-5, shoulderY, shoulderZ);
+        m.rightArm.setRotation(-0.3f * pitch - 0.4f * tuck, 0, spread);
+        m.leftArm.setPos(5, shoulderY, shoulderZ);
+        m.leftArm.setRotation(-0.3f * pitch - 0.4f * tuck, 0, -spread);
+
+        m.rightLeg.setPos(-BOARD_LEG_X, legY, legZ);
+        m.rightLeg.setRotation(-knee, 0, 0.08f);
+        m.leftLeg.setPos(BOARD_LEG_X, legY, legZ);
+        m.leftLeg.setRotation(-knee, 0, -0.08f);
+    }
+
+    private static float slopeCurve(SkiState state, float partialTick) {
+        float amount = CarverClientConfig.SLOPE_LEAN.get().floatValue();
+        if(amount <= 0) return 0;
+        Vec3 normal = state.getNormal(partialTick);
+        float yaw = state.getHeading(partialTick) * Mth.DEG_TO_RAD;
+        double side = -normal.x * Mth.cos(yaw) - normal.z * Mth.sin(yaw);
+        float roll = (float) Math.asin(Mth.clamp(side, -1, 1));
+        return -roll / (Mth.PI / 4) * amount;
     }
 
     private static void tuck(PlayerModel<?> m, float w) {

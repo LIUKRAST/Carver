@@ -16,6 +16,8 @@ public class CarverCreativeModeTabs {
                 .icon(CarverItems.SKIS.asItem()::getDefaultInstance)
                 .displayItems((pars, out) -> {
                     out.accept(CarverItems.SKIS);
+                    out.accept(CarverItems.SNOWBOARD);
+                    out.accept(CarverItems.SLED);
                 })
                 .build());
     }

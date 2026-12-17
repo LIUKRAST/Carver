@@ -10,13 +10,13 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record ClientboundSkiStatePacket(int entityId, float heading, float turn, byte flags) implements CustomPacketPayload {
+public record ClientboundSkiStatePacket(int entityId, float heading, float turn, int flags) implements CustomPacketPayload {
     public static final Type<ClientboundSkiStatePacket> TYPE = new Type<>(CarverConstants.id("ski_state_clientbound"));
     public static final StreamCodec<ByteBuf, ClientboundSkiStatePacket> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, ClientboundSkiStatePacket::entityId,
             ByteBufCodecs.FLOAT, ClientboundSkiStatePacket::heading,
             ByteBufCodecs.FLOAT, ClientboundSkiStatePacket::turn,
-            ByteBufCodecs.BYTE, ClientboundSkiStatePacket::flags,
+            ByteBufCodecs.VAR_INT, ClientboundSkiStatePacket::flags,
             ClientboundSkiStatePacket::new
     );
 

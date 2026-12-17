@@ -3,6 +3,7 @@ package net.liukrast.carver;
 import net.liukrast.carver.physics.SkiPhysics;
 import net.liukrast.carver.registry.CarverAttachmentTypes;
 import net.liukrast.carver.registry.CarverCreativeModeTabs;
+import net.liukrast.carver.registry.CarverEntityTypes;
 import net.liukrast.carver.registry.CarverItems;
 import net.liukrast.carver.registry.CarverPackets;
 import net.liukrast.carver.registry.CarverRecipeSerializers;
@@ -26,6 +27,7 @@ public class Carver {
 
     public Carver(IEventBus bus, ModContainer container) {
         CarverItems.init(bus);
+        CarverEntityTypes.init(bus);
         CarverCreativeModeTabs.init(bus);
         CarverAttachmentTypes.init(bus);
         CarverRecipeSerializers.init(bus);

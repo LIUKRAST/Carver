@@ -1,0 +1,39 @@
+package net.liukrast.carver.world.item;
+
+import net.liukrast.carver.CarverConstants;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Equipable;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import org.lwjgl.system.NonnullDefault;
+
+@NonnullDefault
+public abstract class SnowGearItem extends Item implements Equipable {
+    public static final int DURABILITY = 512;
+    public static final TagKey<Item> REPAIR_MATERIALS = TagKey.create(Registries.ITEM, CarverConstants.id("ski_repair_materials"));
+
+    protected SnowGearItem(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public EquipmentSlot getEquipmentSlot() {
+        return EquipmentSlot.FEET;
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        return swapWithEquipmentSlot(this, level, player, hand);
+    }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack repairCandidate) {
+        return repairCandidate.is(REPAIR_MATERIALS);
+    }
+}

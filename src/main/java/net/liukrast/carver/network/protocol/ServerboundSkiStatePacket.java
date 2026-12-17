@@ -11,12 +11,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.jetbrains.annotations.NotNull;
 
-public record ServerboundSkiStatePacket(float heading, float turn, byte flags) implements CustomPacketPayload {
+public record ServerboundSkiStatePacket(float heading, float turn, int flags) implements CustomPacketPayload {
     public static final Type<ServerboundSkiStatePacket> TYPE = new Type<>(CarverConstants.id("ski_state_serverbound"));
     public static final StreamCodec<ByteBuf, ServerboundSkiStatePacket> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.FLOAT, ServerboundSkiStatePacket::heading,
             ByteBufCodecs.FLOAT, ServerboundSkiStatePacket::turn,
-            ByteBufCodecs.BYTE, ServerboundSkiStatePacket::flags,
+            ByteBufCodecs.VAR_INT, ServerboundSkiStatePacket::flags,
             ServerboundSkiStatePacket::new
     );
 

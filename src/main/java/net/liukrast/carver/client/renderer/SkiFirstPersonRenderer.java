@@ -39,7 +39,7 @@ public final class SkiFirstPersonRenderer {
         LocalPlayer player = mc.player;
         if(player == null) return;
         SkiState state = SkiPhysics.state(player);
-        if(!state.isActive()) return;
+        if(!state.isActive() || SkiPhysics.isSnowboarding(player)) return;
         if(!event.getItemStack().isEmpty() && !SkiAnimation.hidesHeldItems(player)) return;
         if(!(mc.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) return;
 

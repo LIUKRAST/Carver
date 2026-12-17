@@ -12,6 +12,10 @@ public class SkiState {
     public static final int FLAG_GROUNDED = 1 << 3;
     public static final int FLAG_SIDE_BRAKE = 1 << 4;
     public static final int FLAG_SIDE_RIGHT = 1 << 5;
+    public static final int FLAG_FLIP_FORWARD = 1 << 6;
+    public static final int FLAG_FLIP_BACK = 1 << 7;
+    public static final int FLAG_SPIN_LEFT = 1 << 8;
+    public static final int FLAG_SPIN_RIGHT = 1 << 9;
 
     public static final float MOVING_SPEED = 0.05f;
     public static final int STOP_DELAY = 10;
@@ -31,6 +35,7 @@ public class SkiState {
     boolean inputLeft;
     boolean inputRight;
     boolean inputTuck;
+    boolean inputJump;
     boolean jumped;
     int pushCooldown;
     SkiSurface surface = SkiSurface.GROUND;
@@ -54,6 +59,12 @@ public class SkiState {
     float sideAnimO;
     float pushAnim;
     float pushAnimO;
+    float flip;
+    float flipO;
+    float flipVelocity;
+    float spin;
+    float spinO;
+    float spinVelocity;
     int pushTicks = Integer.MAX_VALUE;
     int pushCount;
     boolean wasPushing;
@@ -70,15 +81,16 @@ public class SkiState {
     Vec3 serverLastPos;
     double serverSpeed;
     double wearProgress;
-    long lastCrashTime = Long.MIN_VALUE;
+    long lastCrashTime = Long.MIN_VALUE / 2;
     float pendingCrashImpact;
 
-    public void setInput(boolean forward, boolean back, boolean left, boolean right, boolean tuck) {
+    public void setInput(boolean forward, boolean back, boolean left, boolean right, boolean tuck, boolean jump) {
         this.inputForward = forward;
         this.inputBack = back;
         this.inputLeft = left;
         this.inputRight = right;
         this.inputTuck = tuck;
+        this.inputJump = jump;
     }
 
     public void applyRemote(float heading, float turn, int flags) {
@@ -138,6 +150,22 @@ public class SkiState {
     public int getSideBrakeDirection() {
         if(!isSideBraking()) return 0;
         return (flags & FLAG_SIDE_RIGHT) != 0 ? 1 : -1;
+    }
+
+    public int getFlipDirection() {
+        return ((flags & FLAG_FLIP_FORWARD) != 0 ? 1 : 0) - ((flags & FLAG_FLIP_BACK) != 0 ? 1 : 0);
+    }
+
+    public int getSpinDirection() {
+        return ((flags & FLAG_SPIN_RIGHT) != 0 ? 1 : 0) - ((flags & FLAG_SPIN_LEFT) != 0 ? 1 : 0);
+    }
+
+    public float getFlip(float partialTick) {
+        return Mth.lerp(partialTick, flipO, flip);
+    }
+
+    public float getSpin(float partialTick) {
+        return Mth.lerp(partialTick, spinO, spin);
     }
 
     public float getSpeed() {

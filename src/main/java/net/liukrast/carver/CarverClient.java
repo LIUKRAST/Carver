@@ -1,6 +1,11 @@
 package net.liukrast.carver;
 
 import net.liukrast.carver.client.model.SkiModel;
+import net.liukrast.carver.client.model.SledModel;
+import net.liukrast.carver.client.model.SnowboardModel;
+import net.liukrast.carver.client.renderer.ModelItemRenderer;
+import net.liukrast.carver.client.renderer.SledRenderer;
+import net.liukrast.carver.registry.CarverEntityTypes;
 import net.liukrast.carver.client.renderer.SkiFirstPersonRenderer;
 import net.liukrast.carver.client.sound.SkiSoundManager;
 import net.liukrast.carver.client.trail.SkiTrails;
@@ -9,12 +14,12 @@ import net.liukrast.carver.registry.CarverItems;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.liukrast.carver.client.renderer.SkiBodyTransform;
 import net.liukrast.carver.client.renderer.SkiLayer;
 import net.liukrast.carver.client.renderer.SkiPatternRenderer;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.liukrast.carver.physics.SkiPhysics;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
-import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -29,8 +34,6 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -57,12 +60,21 @@ public class CarverClient {
     public void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SkiModel.LAYER, SkiModel::createBodyLayer);
         event.registerLayerDefinition(SkiModel.PATTERN_LAYER, SkiModel::createPatternLayer);
+        event.registerLayerDefinition(SnowboardModel.LAYER, SnowboardModel::createBodyLayer);
+        event.registerLayerDefinition(SledModel.LAYER, SledModel::createBodyLayer);
+    }
+
+    @SubscribeEvent
+    public void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(CarverEntityTypes.SLED.get(), SledRenderer::new);
     }
 
     @SubscribeEvent
     public void registerReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> SkiPatternRenderer.clearCache());
         event.registerReloadListener(itemRenderer());
+        event.registerReloadListener(snowboardRenderer());
+        event.registerReloadListener(sledRenderer());
     }
 
     @SubscribeEvent
@@ -73,6 +85,31 @@ public class CarverClient {
                 return itemRenderer();
             }
         }, CarverItems.SKIS.get());
+        event.registerItem(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return snowboardRenderer();
+            }
+        }, CarverItems.SNOWBOARD.get());
+        event.registerItem(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return sledRenderer();
+            }
+        }, CarverItems.SLED.get());
+    }
+
+    private ModelItemRenderer snowboardRenderer;
+    private ModelItemRenderer sledRenderer;
+
+    private ModelItemRenderer snowboardRenderer() {
+        if(snowboardRenderer == null) snowboardRenderer = new ModelItemRenderer(SnowboardModel.LAYER, SnowboardModel.TEXTURE, SnowboardModel::new, 0.6f);
+        return snowboardRenderer;
+    }
+
+    private ModelItemRenderer sledRenderer() {
+        if(sledRenderer == null) sledRenderer = new ModelItemRenderer(SledModel.LAYER, SledModel.TEXTURE, SledModel::new, 0.75f);
+        return sledRenderer;
     }
 
     private SkiItemRenderer itemRenderer;
@@ -93,7 +130,7 @@ public class CarverClient {
         var state = SkiPhysics.state(event.getEntity());
         if(!state.isActive()) return;
         var input = event.getInput();
-        state.setInput(input.up, input.down, input.left, input.right, input.shiftKeyDown);
+        state.setInput(input.up, input.down, input.left, input.right, input.shiftKeyDown, input.jumping);
         input.forwardImpulse = 0;
         input.leftImpulse = 0;
     }
@@ -107,17 +144,7 @@ public class CarverClient {
         float partialTick = event.getPartialTick();
         var poseStack = event.getPoseStack();
         poseStack.pushPose();
-        poseStack.translate(0, state.getVisualOffset(partialTick) + state.getRenderLift(partialTick), 0);
-
-        var up = new Vector3f(0, 1, 0);
-        var normal = state.getNormal(partialTick).toVector3f();
-        var tilt = up.lerp(normal, CarverClientConfig.SLOPE_ALIGNMENT.get().floatValue(), new Vector3f()).normalize();
-        poseStack.mulPose(new Quaternionf().rotationTo(up, tilt));
-
-        float maxLean = CarverClientConfig.MAX_LEAN_ANGLE.get().floatValue();
-        float lean = Mth.clamp(state.getLean(partialTick) * CarverClientConfig.LEAN_MULTIPLIER.get().floatValue(), -maxLean, maxLean);
-        float yaw = state.getHeading(partialTick) * Mth.DEG_TO_RAD;
-        poseStack.mulPose(new Quaternionf().rotationAxis(lean * Mth.DEG_TO_RAD, -Mth.sin(yaw), 0, Mth.cos(yaw)));
+        SkiBodyTransform.apply(poseStack, state, partialTick);
     }
 
     public void renderPlayer(RenderPlayerEvent.Post event) {
