@@ -2,6 +2,7 @@ package net.liukrast.carver;
 
 import net.liukrast.carver.client.model.SkiModel;
 import net.liukrast.carver.client.model.SledModel;
+import net.liukrast.carver.client.model.SnowGearModels;
 import net.liukrast.carver.client.model.SnowboardModel;
 import net.liukrast.carver.client.renderer.ModelItemRenderer;
 import net.liukrast.carver.client.renderer.SledRenderer;
@@ -47,6 +48,9 @@ public class CarverClient {
         container.registerConfig(ModConfig.Type.CLIENT, CarverClientConfig.SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
 
+        SnowGearModels.register(CarverItems.SKIS, models -> new SkiModel(models.bakeLayer(SkiModel.LAYER)));
+        SnowGearModels.register(CarverItems.SNOWBOARD, models -> new SnowboardModel(models.bakeLayer(SnowboardModel.LAYER)));
+
         NeoForge.EVENT_BUS.addListener(this::movementInputUpdate);
         NeoForge.EVENT_BUS.addListener(SkiFirstPersonRenderer::onRenderHand);
         NeoForge.EVENT_BUS.addListener(SkiSoundManager::tick);
@@ -71,7 +75,10 @@ public class CarverClient {
 
     @SubscribeEvent
     public void registerReloadListeners(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> SkiPatternRenderer.clearCache());
+        event.registerReloadListener((ResourceManagerReloadListener) resourceManager -> {
+            SkiPatternRenderer.clearCache();
+            SnowGearModels.clear();
+        });
         event.registerReloadListener(itemRenderer());
         event.registerReloadListener(snowboardRenderer());
         event.registerReloadListener(sledRenderer());

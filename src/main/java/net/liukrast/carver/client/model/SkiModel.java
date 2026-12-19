@@ -3,7 +3,10 @@ package net.liukrast.carver.client.model;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.liukrast.carver.CarverConfig;
 import net.liukrast.carver.CarverConstants;
+import net.liukrast.carver.physics.SkiState;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -17,7 +20,7 @@ import net.minecraft.util.Mth;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
-public class SkiModel extends Model {
+public class SkiModel extends Model implements SnowGearModel {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(CarverConstants.id("ski"), "main");
     public static final ModelLayerLocation PATTERN_LAYER = new ModelLayerLocation(CarverConstants.id("ski"), "pattern");
     public static final ResourceLocation TEXTURE = CarverConstants.id("textures/entity/ski.png");
@@ -92,5 +95,117 @@ public class SkiModel extends Model {
         poseStack.translate(rightArm ? 0.001f : -1.001f/16f, 0, 3/16f);
         pole.render(poseStack, buffer, packedLight, OverlayTexture.NO_OVERLAY, color);
         poseStack.popPose();
+    }
+
+    public static final float TUCK_LEG_PITCH = 0.5f;
+
+    @Override
+    public void poseRider(PlayerModel<?> m, SkiState state, float partialTick, float curve) {
+        m.head.x = curve(curve, -3, 0, 3);
+        m.head.y = curve(curve, 8, 0, 8);
+        m.head.z = -Mth.abs(curve);
+        m.head.yRot = Mth.clamp(m.head.yRot, -Mth.HALF_PI, Mth.HALF_PI);
+        m.head.zRot = -0.2f * curve;
+
+        m.body.x = curve(curve, -2, 0, 2);
+        m.body.y = curve(curve, 7, 0, 7);
+        m.body.z = curve(curve, -1, 0, -1);
+        m.body.xRot = 0.2182f * Mth.abs(curve);
+        m.body.yRot = 0;
+        m.body.zRot = -0.7854f * curve;
+
+        m.rightArm.x = curve(curve, -6, -5, -2);
+        m.rightArm.y = curve(curve, 12, 2, 4);
+        m.rightArm.z = 0;
+        m.rightArm.xRot = 0;
+        m.rightArm.yRot = 0;
+        m.rightArm.zRot = curve(curve, 0.3927f, 0, 1.2654f);
+
+        m.leftArm.x = curve(curve, 2, 5, 6);
+        m.leftArm.y = curve(curve, 4, 2, 12);
+        m.leftArm.z = 0;
+        m.leftArm.xRot = 0;
+        m.leftArm.yRot = 0;
+        m.leftArm.zRot = curve(curve, -1.2654f, 0, -0.3927f);
+
+        m.rightLeg.x = curve(curve, 1.1f, -1.9f, -8.1f);
+        m.rightLeg.y = curve(curve, 14, 12, 14);
+        m.rightLeg.z = curve(curve, -2, 0, 0);
+        m.rightLeg.xRot = 0;
+        m.rightLeg.yRot = 0;
+        m.rightLeg.zRot = -0.7418f * curve;
+
+        m.leftLeg.x = curve(curve, 8.1f, 1.9f, -1.1f);
+        m.leftLeg.y = curve(curve, 14, 12, 14);
+        m.leftLeg.z = curve(curve, 0, 0, -2);
+        m.leftLeg.xRot = 0;
+        m.leftLeg.yRot = 0;
+        m.leftLeg.zRot = -0.7418f * curve;
+
+        tuck(m, state.getTuckAnim(partialTick));
+        snowplow(m, state.getPlowAnim(partialTick));
+        sideBrake(m, state.getSideAnim(partialTick));
+        float push = state.getPushAnim(partialTick) * Mth.sin(Mth.PI * state.getPushProgress(partialTick, CarverConfig.PUSH_COOLDOWN.get()));
+        push(m, push, state.getPushSide());
+    }
+
+    private static void tuck(PlayerModel<?> m, float w) {
+        if(w <= 0) return;
+        SnowGearModel.position(m.head, w, 0, 6, -2);
+        m.head.zRot = Mth.lerp(w, m.head.zRot, 0);
+        SnowGearModel.pose(m.body, w, 0, 6, -1, 0.75f, 0, 0);
+        SnowGearModel.pose(m.rightArm, w, -5, 7.5f, -2, -1.3f, -0.35f, 0.1f);
+        SnowGearModel.pose(m.leftArm, w, 5, 7.5f, -2, -1.3f, 0.35f, -0.1f);
+        float legY = 24 - 12 * Mth.cos(TUCK_LEG_PITCH);
+        SnowGearModel.pose(m.rightLeg, w, -2.2f, legY, 5, -TUCK_LEG_PITCH, 0, 0);
+        SnowGearModel.pose(m.leftLeg, w, 2.2f, legY, 5, -TUCK_LEG_PITCH, 0, 0);
+    }
+
+    private static void snowplow(PlayerModel<?> m, float w) {
+        if(w <= 0) return;
+        SnowGearModel.position(m.head, w, 0, 2, -0.5f);
+        m.head.zRot = Mth.lerp(w, m.head.zRot, 0);
+        SnowGearModel.pose(m.body, w, 0, 2, -0.5f, 0.35f, 0, 0);
+        SnowGearModel.pose(m.rightArm, w, -5, 4, -0.5f, -0.45f, 0, 0.35f);
+        SnowGearModel.pose(m.leftArm, w, 5, 4, -0.5f, -0.45f, 0, -0.35f);
+        SnowGearModel.pose(m.rightLeg, w, -3.6f, 13, 1.5f, 0, -0.35f, 0.15f);
+        SnowGearModel.pose(m.leftLeg, w, 3.6f, 13, 1.5f, 0, 0.35f, -0.15f);
+    }
+
+    private static void sideBrake(PlayerModel<?> m, float side) {
+        float w = Mth.abs(side);
+        if(w <= 0) return;
+        float d = Math.signum(side);
+        float twist = -0.6f * d;
+        float shoulderX = 5 * Mth.cos(twist);
+        float shoulderZ = 5 * Mth.sin(twist);
+        SnowGearModel.position(m.head, w, 0, 3, -0.5f);
+        m.head.zRot = Mth.lerp(w, m.head.zRot, 0);
+        SnowGearModel.pose(m.body, w, 0, 3, -0.5f, 0.3f, twist, 0);
+        SnowGearModel.pose(m.rightArm, w, -shoulderX, 5, shoulderZ - 0.5f, -0.4f, twist, 0.5f);
+        SnowGearModel.pose(m.leftArm, w, shoulderX, 5, -shoulderZ - 0.5f, -0.4f, twist, -0.5f);
+        SnowGearModel.pose(m.rightLeg, w, -2.4f, 13, 1.5f, 0, 0, -0.3f * d);
+        SnowGearModel.pose(m.leftLeg, w, 2.4f, 13, 1.5f, 0, 0, -0.3f * d);
+    }
+
+    private static void push(PlayerModel<?> m, float w, int side) {
+        if(w <= 0) return;
+        float s = side;
+        ModelPart pushLeg = side > 0 ? m.rightLeg : m.leftLeg;
+        ModelPart glideLeg = side > 0 ? m.leftLeg : m.rightLeg;
+        float shift = 1.2f * s;
+        SnowGearModel.position(m.head, w, shift, 1, -0.5f);
+        m.head.zRot = Mth.lerp(w, m.head.zRot, 0);
+        SnowGearModel.pose(m.body, w, shift, 1, 0, 0.25f, 0, 0.15f * s);
+        SnowGearModel.pose(m.rightArm, w, -5 + shift, 3, 0, 0.6f * s, 0, 0);
+        SnowGearModel.pose(m.leftArm, w, 5 + shift, 3, 0, -0.6f * s, 0, 0);
+        SnowGearModel.pose(pushLeg, w, -3.5f * s, 12, 1.5f, 0, 0.4f * s, 0.3f * s);
+        SnowGearModel.pose(glideLeg, w, 1.9f * s, 13, -0.5f, 0, 0, 0);
+    }
+
+    private static float curve(float x, float a, float b, float c) {
+        float f = (1-Mth.cos(x*Mth.PI))/2;
+        float m = x > 0 ? a : c;
+        return f*(m-b) + b;
     }
 }
