@@ -1,12 +1,18 @@
 package net.liukrast.carver.client.model;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.liukrast.carver.physics.SkiState;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 public interface SnowGearModel {
     void poseRider(PlayerModel<?> rider, SkiState state, float partialTick, float curve);
+
+    void renderOnRider(PlayerModel<?> rider, Player player, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, float partialTick);
 
     static void position(ModelPart part, float w, float x, float y, float z) {
         part.x = Mth.lerp(w, part.x, x);

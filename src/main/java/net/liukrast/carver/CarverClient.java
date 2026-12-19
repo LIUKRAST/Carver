@@ -48,7 +48,7 @@ public class CarverClient {
         container.registerConfig(ModConfig.Type.CLIENT, CarverClientConfig.SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
 
-        SnowGearModels.register(CarverItems.SKIS, models -> new SkiModel(models.bakeLayer(SkiModel.LAYER)));
+        SnowGearModels.register(CarverItems.SKIS, models -> new SkiModel(models.bakeLayer(SkiModel.LAYER)).withPatterns(new SkiPatternRenderer(models)));
         SnowGearModels.register(CarverItems.SNOWBOARD, models -> new SnowboardModel(models.bakeLayer(SnowboardModel.LAYER)));
 
         NeoForge.EVENT_BUS.addListener(this::movementInputUpdate);

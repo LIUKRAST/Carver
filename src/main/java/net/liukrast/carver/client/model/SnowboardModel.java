@@ -4,7 +4,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.liukrast.carver.CarverConstants;
 import net.liukrast.carver.physics.SkiState;
+import net.liukrast.carver.client.renderer.SkiBodyTransform;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -56,6 +62,15 @@ public class SnowboardModel extends Model implements SnowGearModel {
     public static final float TUCK_KNEE = 0.85f;
     public static final float BODY_PITCH = 0.25f;
     public static final float LEG_X = 4.2f;
+
+    @Override
+    public void renderOnRider(PlayerModel<?> rider, Player player, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, float partialTick) {
+        poseStack.pushPose();
+        SkiBodyTransform.applyBoard(poseStack);
+        var vc = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
+        renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY);
+        poseStack.popPose();
+    }
 
     @Override
     public void poseRider(PlayerModel<?> m, SkiState state, float partialTick, float curve) {
