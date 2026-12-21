@@ -1,1 +1,10 @@
-Initial Release
+- Snowboard: worn in the feet slot, sideways stance, carried on the shoulder when held
+- Sled: ridable by two players, with snow physics, clickable along its whole length
+- Air tricks: hold jump with W/S to flip and A/D to spin; bad landings make you bail
+- Ski jump: hold forward in the air to spread the skis and glide
+- Slide sideways along ice rails after a spin
+- Push can be turned on or off for skis, snowboard and sled (off on snowboard by default)
+- Banner patterns on skis and snowboards now include every vanilla pattern
+- The body leans into the hill when crossing a slope, trails follow the skis
+- Compatibility with Entity Model Features and Punchy!
+- Fixed crash damage never applying
