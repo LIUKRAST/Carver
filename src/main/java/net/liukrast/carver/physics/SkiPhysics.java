@@ -61,6 +61,8 @@ public class SkiPhysics {
     private static final double SCRAPE_MIN_SPEED = 0.1;
     private static final double SPRAY_MIN_SPEED = 0.12;
     private static final int LAND_MIN_AIR_TICKS = 6;
+    private static final int AIR_POSE_TICKS = 3;
+    private static final float SPIN_SETTLE = 0.25f;
     private static final double SPRAY_MIN_TURN = 0.2;
     private static final double SPRAY_PER_TICK = 4;
     public static final float SNOWBOARD_STANCE = 90;
@@ -154,6 +156,7 @@ public class SkiPhysics {
         boolean braking = grounded && state.inputBack;
         int sideBrake = braking ? (state.inputRight ? 1 : 0) - (state.inputLeft ? 1 : 0) : 0;
         boolean tucking = state.inputTuck && !braking;
+        boolean gliding = !grounded && !tricking && state.inputForward && !isSnowboarding(player);
         if(state.pushCooldown > 0) state.pushCooldown--;
 
         if(state.crashCooldown > 0) state.crashCooldown--;
@@ -167,7 +170,7 @@ public class SkiPhysics {
 
         velocity = grounded
                 ? groundVelocity(player, state, velocity, forward, drag, braking, sideBrake != 0)
-                : airVelocity(player, velocity, drag);
+                : airVelocity(player, velocity, drag, gliding);
 
         double y0 = player.getY();
         Vec3 motion = grounded ? new Vec3(velocity.x, Math.min(velocity.y, 0) - GROUND_STICK, velocity.z) : velocity;
@@ -191,7 +194,7 @@ public class SkiPhysics {
         Vec3 after = player.getDeltaMovement();
         double vy = player.verticalCollision && !player.verticalCollisionBelow ? Math.min(velocity.y, 0) : velocity.y;
         player.setDeltaMovement(after.x, vy, after.z);
-        if(!wasGrounded && player.onGround() && !cleanLanding(state)) bail(player);
+        if(!wasGrounded && player.onGround() && !cleanLanding(state, SkiSurface.at(player))) bail(player);
 
         updateVisualOffset(player, state, (float) displacement);
         state.flags = (tucking ? SkiState.FLAG_TUCK : 0)
@@ -203,7 +206,8 @@ public class SkiPhysics {
                 | (tricking && state.inputForward ? SkiState.FLAG_FLIP_FORWARD : 0)
                 | (tricking && state.inputBack ? SkiState.FLAG_FLIP_BACK : 0)
                 | (tricking && state.inputLeft ? SkiState.FLAG_SPIN_LEFT : 0)
-                | (tricking && state.inputRight ? SkiState.FLAG_SPIN_RIGHT : 0);
+                | (tricking && state.inputRight ? SkiState.FLAG_SPIN_RIGHT : 0)
+                | (gliding ? SkiState.FLAG_GLIDE : 0);
 
         player.calculateEntityAnimation(false);
         return true;
@@ -295,9 +299,13 @@ public class SkiPhysics {
         if(skiDamage > 0) player.getItemBySlot(EquipmentSlot.FEET).hurtAndBreak(skiDamage, player, EquipmentSlot.FEET);
     }
 
-    private static boolean cleanLanding(SkiState state) {
-        double tolerance = CarverConfig.LANDING_TOLERANCE.get();
-        return Math.abs(Mth.wrapDegrees(state.flip)) <= tolerance && Math.abs(Mth.wrapDegrees(state.spin)) <= tolerance;
+    private static boolean cleanLanding(SkiState state, SkiSurface surface) {
+        if(!isAligned(state.flip)) return false;
+        return isAligned(state.spin) || surface == SkiSurface.ICE;
+    }
+
+    private static boolean isAligned(float angle) {
+        return Math.abs(Mth.wrapDegrees(angle)) <= CarverConfig.LANDING_TOLERANCE.get();
     }
 
     private static void bail(Player player) {
@@ -389,7 +397,7 @@ public class SkiPhysics {
 
         boolean pushed = false;
         double pushMax = CarverConfig.PUSH_MAX_SPEED.get();
-        if(state.inputForward && !braking && state.pushCooldown == 0 && !isSnowboarding(player) && vf * vf + vl * vl < pushMax * pushMax) {
+        if(state.inputForward && !braking && state.pushCooldown == 0 && (isSnowboarding(player) ? CarverConfig.SNOWBOARD_PUSH.get() : CarverConfig.SKI_PUSH.get()) && vf * vf + vl * vl < pushMax * pushMax) {
             vf = Math.max(vf, Math.min(vf + CarverConfig.PUSH_STRENGTH.get(), pushMax));
             state.pushCooldown = CarverConfig.PUSH_COOLDOWN.get();
             pushed = true;
@@ -402,8 +410,9 @@ public class SkiPhysics {
         return velocity.lengthSqr() > max * max ? velocity.normalize().scale(max) : velocity;
     }
 
-    private static Vec3 airVelocity(Player player, Vec3 velocity, double drag) {
+    private static Vec3 airVelocity(Player player, Vec3 velocity, double drag, boolean gliding) {
         double gravity = player.getGravity();
+        if(gliding && velocity.y <= 0) gravity *= 1 - CarverConfig.SKI_JUMP_LIFT.get();
         if(velocity.y <= 0 && player.hasEffect(MobEffects.SLOW_FALLING)) gravity = Math.min(gravity, 0.01);
 
         double speed = velocity.horizontalDistance();
@@ -448,6 +457,10 @@ public class SkiPhysics {
         state.plowAnimO = state.plowAnim;
         state.sideAnimO = state.sideAnim;
         state.pushAnimO = state.pushAnim;
+        state.airAnimO = state.airAnim;
+        state.flipAnimO = state.flipAnim;
+        state.spinAnimO = state.spinAnim;
+        state.glideAnimO = state.glideAnim;
 
         double dx = player.getX() - player.xo;
         double dz = player.getZ() - player.zo;
@@ -485,7 +498,12 @@ public class SkiPhysics {
         state.wasPushing = pushing;
         state.pushAnim += ((state.pushTicks < Math.max(1, CarverConfig.PUSH_COOLDOWN.get()) ? 1 : 0) - state.pushAnim) * 0.35f;
 
-        updateTricks(state, grounded);
+        updateTricks(player, state, grounded);
+        state.glideAnim += ((state.isGliding() && !grounded ? 1 : 0) - state.glideAnim) * 0.2f;
+        boolean airborne = !grounded && state.airTicks >= AIR_POSE_TICKS;
+        state.airAnim += ((airborne ? 1 : 0) - state.airAnim) * (airborne ? 0.2f : 0.5f);
+        state.flipAnim += (trickAmount(state.flipVelocity, CarverConfig.FLIP_SPEED.get()) - state.flipAnim) * 0.3f;
+        state.spinAnim += (trickAmount(state.spinVelocity, CarverConfig.SPIN_SPEED.get()) - state.spinAnim) * 0.3f;
 
         if(!grounded) state.airTicks++;
         else {
@@ -498,14 +516,29 @@ public class SkiPhysics {
         if(grounded && speed > SPRAY_MIN_SPEED) sprayParticles(player, state, dx, dz, speed, side);
     }
 
-    private static void updateTricks(SkiState state, boolean grounded) {
+    private static void settleSpin(SkiState state, boolean onIce) {
+        float wrapped = Mth.wrapDegrees(state.spin);
+        if(onIce && !isAligned(wrapped)) return;
+        float shift = wrapped - state.spin;
+        state.spin += shift;
+        state.spinO += shift;
+        state.spin -= wrapped * SPIN_SETTLE;
+        if(Math.abs(state.spin) < 0.5f) state.spin = 0;
+    }
+
+    private static float trickAmount(float velocity, double maxSpeed) {
+        if(maxSpeed <= 0) return 0;
+        return Mth.clamp(velocity / (float) maxSpeed, -1, 1);
+    }
+
+    private static void updateTricks(Player player, SkiState state, boolean grounded) {
         state.flipO = state.flip;
         state.spinO = state.spin;
         if(grounded) {
             state.flip = state.flipO = 0;
-            state.spin = state.spinO = 0;
             state.flipVelocity = 0;
             state.spinVelocity = 0;
+            settleSpin(state, SkiSurface.at(player) == SkiSurface.ICE);
             return;
         }
         float accel = CarverConfig.TRICK_ACCELERATION.get().floatValue();
@@ -607,6 +640,10 @@ public class SkiPhysics {
         state.pushAnim = state.pushAnimO = 0;
         state.flip = state.flipO = state.flipVelocity = 0;
         state.spin = state.spinO = state.spinVelocity = 0;
+        state.airAnim = state.airAnimO = 0;
+        state.flipAnim = state.flipAnimO = 0;
+        state.spinAnim = state.spinAnimO = 0;
+        state.glideAnim = state.glideAnimO = 0;
         state.pushTicks = Integer.MAX_VALUE;
         state.wasPushing = false;
         state.ticksSinceSync = SYNC_INTERVAL;

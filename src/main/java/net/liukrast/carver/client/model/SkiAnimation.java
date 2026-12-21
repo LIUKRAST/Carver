@@ -15,7 +15,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.liukrast.carver.world.item.SkisItem;
+import net.liukrast.carver.world.item.SnowGearItem;
 import org.jetbrains.annotations.Nullable;
 
 public class SkiAnimation {
@@ -32,9 +32,26 @@ public class SkiAnimation {
     @Nullable
     public static HumanoidArm carryArm(Player player) {
         if(SkiPhysics.state(player).isActive()) return null;
-        if(player.getMainHandItem().getItem() instanceof SkisItem) return player.getMainArm();
-        if(player.getOffhandItem().getItem() instanceof SkisItem) return player.getMainArm().getOpposite();
+        if(player.getMainHandItem().getItem() instanceof SnowGearItem) return player.getMainArm();
+        if(player.getOffhandItem().getItem() instanceof SnowGearItem) return player.getMainArm().getOpposite();
         return null;
+    }
+
+    @Nullable
+    private static SnowGearModel flyingGear(Player player) {
+        if(!player.getAbilities().flying || SkiPhysics.state(player).isActive()) return null;
+        return SnowGearModels.get(player.getItemBySlot(EquipmentSlot.FEET));
+    }
+
+    public static boolean flyingPose(PlayerModel<?> m, Player player) {
+        SnowGearModel gear = flyingGear(player);
+        if(gear == null) return false;
+        gear.poseFlying(m);
+        return true;
+    }
+
+    public static boolean posesPlayer(Player player) {
+        return SkiPhysics.state(player).isActive() || flyingGear(player) != null || carryArm(player) != null;
     }
 
     public static void carryPose(HumanoidModel<?> m, Player player) {
@@ -80,7 +97,8 @@ public class SkiAnimation {
         if(gear == null) return;
         SkiState state = SkiPhysics.state(player);
         float partialTick = Mth.clamp(ageInTicks - player.tickCount, 0, 1);
-        float curve = Mth.clamp(state.getTurnAnim(partialTick) + slopeCurve(state, partialTick), -1, 1);
+        float ground = 1 - state.getAirAnim(partialTick);
+        float curve = ground * Mth.clamp(state.getTurnAnim(partialTick) + slopeCurve(state, partialTick), -1, 1);
         gear.poseRider(m, state, partialTick, curve);
         m.hat.copyFrom(m.head);
     }

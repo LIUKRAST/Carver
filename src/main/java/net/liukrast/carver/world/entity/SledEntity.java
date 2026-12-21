@@ -19,10 +19,13 @@ import net.minecraft.world.entity.vehicle.VehicleEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.entity.PartEntity;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
 
 @ParametersAreNonnullByDefault
 public class SledEntity extends VehicleEntity {
@@ -34,6 +37,14 @@ public class SledEntity extends VehicleEntity {
     private static final double REST_SPEED_SQR = 1.0E-5;
     private static final int LERP_STEPS = 3;
     private static final float RENDER_OFFSET = 1 / 16f;
+    public static final int MAX_PASSENGERS = 2;
+    private static final double SOLO_SEAT = -0.2;
+    private static final double FRONT_SEAT = 0.15;
+    private static final double BACK_SEAT = -0.6;
+    private static final double HALF_LENGTH = 29 / 32.0;
+    private static final float PART_WIDTH = 0.75f;
+    private static final float PART_HEIGHT = 0.5f;
+    private static final double PART_OFFSET = HALF_LENGTH - PART_WIDTH / 2;
 
     private float turnVelocity;
     private int lerpSteps;
@@ -45,10 +56,57 @@ public class SledEntity extends VehicleEntity {
     private Vec3 normalO = UP;
     private float sinkLift;
     private float sinkLiftO;
+    private final SledPart front;
+    private final SledPart back;
+    private final SledPart[] parts;
 
     public SledEntity(EntityType<? extends SledEntity> type, Level level) {
         super(type, level);
         this.blocksBuilding = true;
+        this.front = new SledPart(this, PART_WIDTH, PART_HEIGHT);
+        this.back = new SledPart(this, PART_WIDTH, PART_HEIGHT);
+        this.parts = new SledPart[]{front, back};
+        setId(ENTITY_COUNTER.getAndAdd(parts.length + 1) + 1);
+    }
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        for(int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
+    }
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public PartEntity<?>[] getParts() {
+        return parts;
+    }
+
+    private void updateParts() {
+        Vec3 forward = forward();
+        placePart(front, forward.scale(PART_OFFSET));
+        placePart(back, forward.scale(-PART_OFFSET));
+    }
+
+    private void placePart(SledPart part, Vec3 offset) {
+        Vec3 old = part.position();
+        part.setPos(getX() + offset.x, getY(), getZ() + offset.z);
+        part.xo = part.xOld = old.x;
+        part.yo = part.yOld = old.y;
+        part.zo = part.zOld = old.z;
+    }
+
+    private Vec3 forward() {
+        float yaw = getYRot() * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(HALF_LENGTH, 0.2, HALF_LENGTH);
     }
 
     public SledEntity(EntityType<? extends SledEntity> type, Level level, double x, double y, double z) {
@@ -96,7 +154,7 @@ public class SledEntity extends VehicleEntity {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        return getPassengers().isEmpty();
+        return getPassengers().size() < MAX_PASSENGERS;
     }
 
     @Override
@@ -179,6 +237,7 @@ public class SledEntity extends VehicleEntity {
             sinkLift += (SkiPhysics.sinkDepth(this) - sinkLift) * SkiPhysics.SINK_LIFT_SMOOTHING;
         }
         checkInsideBlocks();
+        updateParts();
     }
 
     private void tickLerp() {
@@ -246,7 +305,7 @@ public class SledEntity extends VehicleEntity {
 
         boolean pushed = false;
         double pushMax = CarverConfig.SLED_PUSH_MAX_SPEED.get();
-        if(forwardInput > 0 && vf * vf + vl * vl < pushMax * pushMax) {
+        if(forwardInput > 0 && CarverConfig.SLED_PUSH.get() && vf * vf + vl * vl < pushMax * pushMax) {
             vf = Math.min(vf + CarverConfig.SLED_PUSH_STRENGTH.get(), pushMax);
             pushed = true;
         }
@@ -274,6 +333,10 @@ public class SledEntity extends VehicleEntity {
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity entity, EntityDimensions dimensions, float partialTick) {
         Vec3 point = super.getPassengerAttachmentPoint(entity, dimensions, partialTick);
+        List<Entity> passengers = getPassengers();
+        int seat = passengers.indexOf(entity);
+        double along = passengers.size() < 2 ? SOLO_SEAT : seat <= 0 ? FRONT_SEAT : BACK_SEAT;
+        point = point.add(new Vec3(0, 0, along).yRot(-getYRot() * Mth.DEG_TO_RAD));
         return level().isClientSide ? point.add(0, getRenderLift(partialTick), 0) : point;
     }
 

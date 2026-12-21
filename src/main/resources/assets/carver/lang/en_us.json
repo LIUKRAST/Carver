@@ -30,6 +30,8 @@
   "carver.configuration.airTurnMultiplier": "Air turn multiplier",
   "carver.configuration.carveDrag": "Carve drag",
   "carver.configuration.brakeStrength": "Brake strength",
+  "carver.configuration.skiPush": "Ski push",
+  "carver.configuration.snowboardPush": "Snowboard push",
   "carver.configuration.pushStrength": "Push strength",
   "carver.configuration.pushMaxSpeed": "Push max speed",
   "carver.configuration.pushCooldown": "Push cooldown",
@@ -83,6 +85,7 @@
   "carver.configuration.spinSpeed": "Spin speed",
   "carver.configuration.trickAcceleration": "Trick acceleration",
   "carver.configuration.landingTolerance": "Landing tolerance",
+  "carver.configuration.skiJumpLift": "Ski jump lift",
   "carver.configuration.bailDamage": "Bad landing damage",
   "carver.configuration.bailSpeedKept": "Speed kept after a bad landing",
   "carver.configuration.sled": "Sled",
@@ -90,6 +93,7 @@
   "carver.configuration.sledGrip": "Sled grip",
   "carver.configuration.sledFrictionMultiplier": "Sled friction multiplier",
   "carver.configuration.sledBrakeStrength": "Sled brake strength",
+  "carver.configuration.sledPush": "Sled push",
   "carver.configuration.sledPushStrength": "Sled push strength",
   "carver.configuration.sledPushMaxSpeed": "Sled push max speed"
 }

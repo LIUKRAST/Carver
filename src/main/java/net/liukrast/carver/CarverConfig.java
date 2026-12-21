@@ -45,6 +45,8 @@ public class CarverConfig {
     public static final ModConfigSpec.DoubleValue BRAKE_STRENGTH;
     public static final ModConfigSpec.DoubleValue SIDE_BRAKE_STRENGTH;
     public static final ModConfigSpec.DoubleValue SIDE_BRAKE_TURN_SPEED;
+    public static final ModConfigSpec.BooleanValue SKI_PUSH;
+    public static final ModConfigSpec.BooleanValue SNOWBOARD_PUSH;
     public static final ModConfigSpec.DoubleValue PUSH_STRENGTH;
     public static final ModConfigSpec.DoubleValue PUSH_MAX_SPEED;
     public static final ModConfigSpec.IntValue PUSH_COOLDOWN;
@@ -53,6 +55,7 @@ public class CarverConfig {
     public static final ModConfigSpec.DoubleValue SPIN_SPEED;
     public static final ModConfigSpec.DoubleValue TRICK_ACCELERATION;
     public static final ModConfigSpec.DoubleValue LANDING_TOLERANCE;
+    public static final ModConfigSpec.DoubleValue SKI_JUMP_LIFT;
     public static final ModConfigSpec.DoubleValue BAIL_DAMAGE;
     public static final ModConfigSpec.DoubleValue BAIL_SPEED_KEPT;
 
@@ -60,6 +63,7 @@ public class CarverConfig {
     public static final ModConfigSpec.DoubleValue SLED_GRIP;
     public static final ModConfigSpec.DoubleValue SLED_FRICTION_MULTIPLIER;
     public static final ModConfigSpec.DoubleValue SLED_BRAKE_STRENGTH;
+    public static final ModConfigSpec.BooleanValue SLED_PUSH;
     public static final ModConfigSpec.DoubleValue SLED_PUSH_STRENGTH;
     public static final ModConfigSpec.DoubleValue SLED_PUSH_MAX_SPEED;
 
@@ -119,6 +123,8 @@ public class CarverConfig {
         BRAKE_STRENGTH = builder.comment("Snowplow deceleration").defineInRange("brakeStrength", 0.03, 0, 1);
         SIDE_BRAKE_STRENGTH = builder.comment("Side stop deceleration").defineInRange("sideBrakeStrength", 0.05, 0, 1);
         SIDE_BRAKE_TURN_SPEED = builder.comment("How fast the skis rotate sideways during a side stop, in degrees per tick").defineInRange("sideBrakeTurnSpeed", 12.0, 0, 90);
+        SKI_PUSH = builder.comment("Whether skis can push forward with the poles").define("skiPush", true);
+        SNOWBOARD_PUSH = builder.comment("Whether snowboards can push forward").define("snowboardPush", false);
         PUSH_STRENGTH = builder.defineInRange("pushStrength", 0.07, 0, 1);
         PUSH_MAX_SPEED = builder.comment("Pushing only works below this speed").defineInRange("pushMaxSpeed", 0.3, 0, 4);
         PUSH_COOLDOWN = builder.comment("Ticks between two pushes").defineInRange("pushCooldown", 10, 0, 200);
@@ -129,6 +135,7 @@ public class CarverConfig {
         SPIN_SPEED = builder.comment("Spin rotation speed in degrees per tick").defineInRange("spinSpeed", 20.0, 0, 90);
         TRICK_ACCELERATION = builder.comment("How quickly flips and spins reach full speed and stop").defineInRange("trickAcceleration", 0.3, 0.01, 1);
         LANDING_TOLERANCE = builder.comment("Maximum degrees away from upright and straight for a clean landing").defineInRange("landingTolerance", 45.0, 0, 180);
+        SKI_JUMP_LIFT = builder.comment("Share of gravity cancelled while flying with the skis spread (hold forward in the air)").defineInRange("skiJumpLift", 0.45, 0, 1);
         BAIL_DAMAGE = builder.comment("Damage taken when landing a trick badly").defineInRange("bailDamage", 3.0, 0, 100);
         BAIL_SPEED_KEPT = builder.comment("Fraction of speed kept after landing a trick badly").defineInRange("bailSpeedKept", 0.25, 0, 1);
         builder.pop();
@@ -138,6 +145,7 @@ public class CarverConfig {
         SLED_GRIP = builder.comment("Fraction of the surface grip the sled runners keep").defineInRange("sledGrip", 0.6, 0, 1);
         SLED_FRICTION_MULTIPLIER = builder.comment("Sled friction compared to skis").defineInRange("sledFrictionMultiplier", 1.5, 0, 10);
         SLED_BRAKE_STRENGTH = builder.comment("Sled deceleration while braking with the feet").defineInRange("sledBrakeStrength", 0.025, 0, 1);
+        SLED_PUSH = builder.comment("Whether the sled can be pushed forward with the hands").define("sledPush", true);
         SLED_PUSH_STRENGTH = builder.comment("Speed gained per tick pushing the sled with the hands").defineInRange("sledPushStrength", 0.015, 0, 1);
         SLED_PUSH_MAX_SPEED = builder.comment("Pushing the sled only works below this speed").defineInRange("sledPushMaxSpeed", 0.15, 0, 4);
         builder.pop();

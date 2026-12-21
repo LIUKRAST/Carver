@@ -20,7 +20,7 @@ public class SkiItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     private final EntityModelSet models;
     private SkiModel model;
-    private SkiPatternRenderer patterns;
+    private SkiPatternRenderer<SkiModel> patterns;
 
     public SkiItemRenderer() {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
@@ -30,7 +30,7 @@ public class SkiItemRenderer extends BlockEntityWithoutLevelRenderer {
     @Override
     public void onResourceManagerReload(ResourceManager resourceManager) {
         model = new SkiModel(models.bakeLayer(SkiModel.LAYER));
-        patterns = new SkiPatternRenderer(models);
+        patterns = SkiPatternRenderer.skis(models);
     }
 
     @Override

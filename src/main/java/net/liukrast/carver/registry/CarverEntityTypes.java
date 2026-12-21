@@ -13,8 +13,8 @@ public class CarverEntityTypes {
     private static final DeferredRegister<EntityType<?>> REGISTER = DeferredRegister.create(Registries.ENTITY_TYPE, CarverConstants.MOD_ID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<SledEntity>> SLED = REGISTER.register("sled", () -> EntityType.Builder.<SledEntity>of(SledEntity::new, MobCategory.MISC)
-            .sized(0.9f, 0.6f)
-            .passengerAttachments(0.3f)
+            .sized(0.9f, 0.5f)
+            .passengerAttachments(0.425f)
             .clientTrackingRange(10)
             .build(CarverConstants.id("sled").toString()));
 

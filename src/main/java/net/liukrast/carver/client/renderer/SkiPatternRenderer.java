@@ -4,8 +4,10 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.logging.LogUtils;
 import net.liukrast.carver.CarverConstants;
 import net.liukrast.carver.client.model.SkiModel;
-import net.liukrast.carver.world.item.SkisItem;
+import net.liukrast.carver.client.model.SnowboardModel;
+import net.liukrast.carver.world.item.SnowGearItem;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -21,15 +23,27 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-public class SkiPatternRenderer {
+public class SkiPatternRenderer<M extends Model> {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final ResourceLocation BASE_ASSET = BannerPatterns.BASE.location();
-    private static final Map<ResourceLocation, Optional<ResourceLocation>> TEXTURES = new HashMap<>();
+    private static final Map<String, Optional<ResourceLocation>> TEXTURES = new HashMap<>();
+    public static final String SKI_FOLDER = "ski_pattern";
+    public static final String SNOWBOARD_FOLDER = "snowboard_pattern";
 
-    private final SkiModel model;
+    private final M model;
+    private final String folder;
 
-    public SkiPatternRenderer(EntityModelSet models) {
-        this.model = new SkiModel(models.bakeLayer(SkiModel.PATTERN_LAYER));
+    public SkiPatternRenderer(M model, String folder) {
+        this.model = model;
+        this.folder = folder;
+    }
+
+    public static SkiPatternRenderer<SkiModel> skis(EntityModelSet models) {
+        return new SkiPatternRenderer<>(new SkiModel(models.bakeLayer(SkiModel.PATTERN_LAYER)), SKI_FOLDER);
+    }
+
+    public static SkiPatternRenderer<SnowboardModel> snowboard(EntityModelSet models) {
+        return new SkiPatternRenderer<>(new SnowboardModel(models.bakeLayer(SnowboardModel.LAYER)), SNOWBOARD_FOLDER);
     }
 
     public static void clearCache() {
@@ -37,34 +51,34 @@ public class SkiPatternRenderer {
     }
 
     @FunctionalInterface
-    public interface LayerRenderer {
-        void render(SkiModel model, VertexConsumer buffer, int color);
+    public interface LayerRenderer<M> {
+        void render(M model, VertexConsumer buffer, int color);
     }
 
-    public void renderWithPatterns(SkiModel model, ItemStack skis, MultiBufferSource buffer, VertexConsumer base, LayerRenderer geometry) {
+    public void renderWithPatterns(M model, ItemStack gear, MultiBufferSource buffer, VertexConsumer base, LayerRenderer<M> geometry) {
         geometry.render(model, base, -1);
-        if(SkisItem.isDecorated(skis)) render(skis, buffer, geometry);
+        if(SnowGearItem.isDecorated(gear)) render(gear, buffer, geometry);
     }
 
-    public void render(ItemStack skis, MultiBufferSource buffer, LayerRenderer renderer) {
-        DyeColor base = skis.get(DataComponents.BASE_COLOR);
+    public void render(ItemStack gear, MultiBufferSource buffer, LayerRenderer<M> renderer) {
+        DyeColor base = gear.get(DataComponents.BASE_COLOR);
         if(base != null) renderLayer(BASE_ASSET, base, buffer, renderer);
-        for(var layer : skis.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY).layers()) {
+        for(var layer : gear.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY).layers()) {
             renderLayer(layer.pattern().value().assetId(), layer.color(), buffer, renderer);
         }
     }
 
-    private void renderLayer(ResourceLocation asset, DyeColor color, MultiBufferSource buffer, LayerRenderer renderer) {
-        ResourceLocation texture = texture(asset).orElse(null);
+    private void renderLayer(ResourceLocation asset, DyeColor color, MultiBufferSource buffer, LayerRenderer<M> renderer) {
+        ResourceLocation texture = texture(folder, asset).orElse(null);
         if(texture == null) return;
         renderer.render(model, buffer.getBuffer(RenderType.entityTranslucent(texture)), color.getTextureDiffuseColor());
     }
 
-    private static Optional<ResourceLocation> texture(ResourceLocation asset) {
-        return TEXTURES.computeIfAbsent(asset, a -> {
-            ResourceLocation texture = CarverConstants.id("textures/entity/ski_pattern/" + a.getNamespace() + "/" + a.getPath() + ".png");
+    private static Optional<ResourceLocation> texture(String folder, ResourceLocation asset) {
+        return TEXTURES.computeIfAbsent(folder + "/" + asset, k -> {
+            ResourceLocation texture = CarverConstants.id("textures/entity/" + folder + "/" + asset.getNamespace() + "/" + asset.getPath() + ".png");
             if(Minecraft.getInstance().getResourceManager().getResource(texture).isPresent()) return Optional.of(texture);
-            LOGGER.warn("Missing ski pattern texture {} for banner pattern {}", texture, a);
+            LOGGER.warn("Missing {} texture {} for banner pattern {}", folder, texture, asset);
             return Optional.empty();
         });
     }

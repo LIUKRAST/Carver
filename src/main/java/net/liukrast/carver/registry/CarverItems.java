@@ -20,7 +20,8 @@ public class CarverItems {
             .component(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY)));
 
     public static final DeferredItem<SnowboardItem> SNOWBOARD = REGISTER.register("snowboard", () -> new SnowboardItem(new Item.Properties()
-            .durability(SnowGearItem.DURABILITY)));
+            .durability(SnowGearItem.DURABILITY)
+            .component(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY)));
 
     public static final DeferredItem<SledItem> SLED = REGISTER.register("sled", () -> new SledItem(new Item.Properties().stacksTo(1)));
 

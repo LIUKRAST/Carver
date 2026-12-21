@@ -16,6 +16,7 @@ public class SkiState {
     public static final int FLAG_FLIP_BACK = 1 << 7;
     public static final int FLAG_SPIN_LEFT = 1 << 8;
     public static final int FLAG_SPIN_RIGHT = 1 << 9;
+    public static final int FLAG_GLIDE = 1 << 10;
 
     public static final float MOVING_SPEED = 0.05f;
     public static final int STOP_DELAY = 10;
@@ -65,6 +66,14 @@ public class SkiState {
     float spin;
     float spinO;
     float spinVelocity;
+    float airAnim;
+    float airAnimO;
+    float flipAnim;
+    float flipAnimO;
+    float spinAnim;
+    float spinAnimO;
+    float glideAnim;
+    float glideAnimO;
     int pushTicks = Integer.MAX_VALUE;
     int pushCount;
     boolean wasPushing;
@@ -214,6 +223,26 @@ public class SkiState {
 
     public float getPushAnim(float partialTick) {
         return Mth.lerp(partialTick, pushAnimO, pushAnim);
+    }
+
+    public boolean isGliding() {
+        return (flags & FLAG_GLIDE) != 0;
+    }
+
+    public float getGlideAnim(float partialTick) {
+        return Mth.lerp(partialTick, glideAnimO, glideAnim);
+    }
+
+    public float getAirAnim(float partialTick) {
+        return Mth.lerp(partialTick, airAnimO, airAnim);
+    }
+
+    public float getFlipAnim(float partialTick) {
+        return Mth.lerp(partialTick, flipAnimO, flipAnim);
+    }
+
+    public float getSpinAnim(float partialTick) {
+        return Mth.lerp(partialTick, spinAnimO, spinAnim);
     }
 
     public float getPushProgress(float partialTick, int duration) {

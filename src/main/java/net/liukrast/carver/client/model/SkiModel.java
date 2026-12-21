@@ -11,6 +11,8 @@ import net.liukrast.carver.physics.SkiPhysics;
 import net.liukrast.carver.physics.SkiState;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -35,7 +37,7 @@ public class SkiModel extends Model implements SnowGearModel {
     private final ModelPart ski;
     private final ModelPart pole;
     @Nullable
-    private SkiPatternRenderer patterns;
+    private SkiPatternRenderer<SkiModel> patterns;
 
     public SkiModel(ModelPart root) {
         super(RenderType::entityCutoutNoCull);
@@ -108,9 +110,37 @@ public class SkiModel extends Model implements SnowGearModel {
 
     public static final float TUCK_LEG_PITCH = 0.5f;
 
-    public SkiModel withPatterns(SkiPatternRenderer patterns) {
+    public SkiModel withPatterns(SkiPatternRenderer<SkiModel> patterns) {
         this.patterns = patterns;
         return this;
+    }
+
+    private static final float CARRY_SHOULDER_X = 6f;
+    private static final float CARRY_HEIGHT = -2.5f;
+    private static final float CARRY_PITCH = 40f;
+    private static final float CARRY_YAW = 6f;
+    private static final float CARRY_CONTACT = 11f;
+
+    @Override
+    public void renderCarried(PlayerModel<?> rider, HumanoidArm side, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        var base = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
+        SkiPatternRenderer.LayerRenderer<SkiModel> geometry = (m, vc, color) -> m.renderCarriedPair(rider, side, poseStack, vc, packedLight, color);
+        if(patterns != null) patterns.renderWithPatterns(this, stack, buffer, base, geometry);
+        else geometry.render(this, base, -1);
+    }
+
+    private void renderCarriedPair(PlayerModel<?> rider, HumanoidArm side, PoseStack ps, VertexConsumer vc, int light, int color) {
+        float s = side == HumanoidArm.RIGHT ? 1 : -1;
+        ps.pushPose();
+        rider.body.translateAndRotate(ps);
+        ps.translate(-s * CARRY_SHOULDER_X / 16f, CARRY_HEIGHT / 16f, 0);
+        ps.mulPose(Axis.YP.rotationDegrees(s * CARRY_YAW));
+        ps.mulPose(Axis.XP.rotationDegrees(CARRY_PITCH));
+        ps.translate(0, 0, CARRY_CONTACT / 16f);
+        renderSkiOnly(ps, vc, light, OverlayTexture.NO_OVERLAY, color);
+        ps.mulPose(Axis.ZP.rotationDegrees(180));
+        renderSkiOnly(ps, vc, light, OverlayTexture.NO_OVERLAY, color);
+        ps.popPose();
     }
 
     @Override
@@ -119,7 +149,7 @@ public class SkiModel extends Model implements SnowGearModel {
         float rightTilt = SkiAnimation.poleTilt(rider.rightArm, player, partialTick);
         float leftTilt = SkiAnimation.poleTilt(rider.leftArm, player, partialTick);
         var base = buffer.getBuffer(renderType(TEXTURE));
-        SkiPatternRenderer.LayerRenderer geometry = (m, vc, color) -> m.renderEquipment(rider, poseStack, vc, packedLight, color, flat, rightTilt, leftTilt);
+        SkiPatternRenderer.LayerRenderer<SkiModel> geometry = (m, vc, color) -> m.renderEquipment(rider, poseStack, vc, packedLight, color, flat, rightTilt, leftTilt);
         if(patterns != null) patterns.renderWithPatterns(this, stack, buffer, base, geometry);
         else geometry.render(this, base, -1);
     }
@@ -140,6 +170,16 @@ public class SkiModel extends Model implements SnowGearModel {
         arm.translateAndRotate(ps);
         renderPoleInHand(ps, vc, light, isRightArm, tilt, color);
         ps.popPose();
+    }
+
+    public static final float FLYING_LEG_BACK = 0.25f;
+
+    @Override
+    public void poseFlying(PlayerModel<?> m) {
+        m.rightLeg.setPos(-1.9f, 12, 0);
+        m.rightLeg.setRotation(FLYING_LEG_BACK, 0, 0);
+        m.leftLeg.setPos(1.9f, 12, 0);
+        m.leftLeg.setRotation(FLYING_LEG_BACK, 0, 0);
     }
 
     @Override
@@ -190,6 +230,62 @@ public class SkiModel extends Model implements SnowGearModel {
         sideBrake(m, state.getSideAnim(partialTick));
         float push = state.getPushAnim(partialTick) * Mth.sin(Mth.PI * state.getPushProgress(partialTick, CarverConfig.PUSH_COOLDOWN.get()));
         push(m, push, state.getPushSide());
+        glide(m, state.getGlideAnim(partialTick));
+        flip(m, state.getFlipAnim(partialTick));
+        spin(m, state.getSpinAnim(partialTick));
+    }
+
+    public static final float GLIDE_PITCH = 1.0f;
+    public static final float GLIDE_V = 0.35f;
+
+    private static void glide(PlayerModel<?> m, float w) {
+        if(w <= 0) return;
+        float shoulderY = 4 + 2 * Mth.cos(GLIDE_PITCH);
+        float shoulderZ = -5 + 2 * Mth.sin(GLIDE_PITCH);
+        SnowGearModel.position(m.head, w, 0, 4, -5);
+        m.head.zRot = Mth.lerp(w, m.head.zRot, 0);
+        SnowGearModel.pose(m.body, w, 0, 4, -5, GLIDE_PITCH, 0, 0);
+        SnowGearModel.pose(m.rightArm, w, -5, shoulderY, shoulderZ, GLIDE_PITCH + 0.3f, 0, 0.15f);
+        SnowGearModel.pose(m.leftArm, w, 5, shoulderY, shoulderZ, GLIDE_PITCH + 0.3f, 0, -0.15f);
+        SnowGearModel.pose(m.rightLeg, w, -2.5f, 11, 4, 0.15f, GLIDE_V, 0);
+        SnowGearModel.pose(m.leftLeg, w, 2.5f, 11, 4, 0.15f, -GLIDE_V, 0);
+    }
+
+    public static final float FLIP_LEG_PITCH = 1.2f;
+    public static final float SPIN_TWIST = 0.7f;
+
+    private static void flip(PlayerModel<?> m, float flip) {
+        float w = Mth.abs(flip);
+        if(w <= 0) return;
+        float curl = flip > 0 ? 0.95f : 0.7f;
+        SnowGearModel.position(m.head, w, 0, 6, -2);
+        m.head.zRot = Mth.lerp(w, m.head.zRot, 0);
+        SnowGearModel.pose(m.body, w, 0, 6, -1, curl, 0, 0);
+        SnowGearModel.pose(m.rightLeg, w, -2.2f, 14, 6, -FLIP_LEG_PITCH, 0, 0.1f);
+        SnowGearModel.pose(m.leftLeg, w, 2.2f, 14, 6, -FLIP_LEG_PITCH, 0, -0.1f);
+        SnowGearModel.position(m.rightArm, w, -5, 7.5f, -1);
+        SnowGearModel.position(m.leftArm, w, 5, 7.5f, -1);
+        SnowGearModel.aim(m.rightArm, w, -3, 17, -6);
+        SnowGearModel.aim(m.leftArm, w, 3, 17, -6);
+    }
+
+    private static void spin(PlayerModel<?> m, float spin) {
+        float w = Mth.abs(spin);
+        if(w <= 0) return;
+        float twist = SPIN_TWIST * spin;
+        float cos = Mth.cos(twist);
+        float sin = Mth.sin(twist);
+        for(ModelPart arm : new ModelPart[]{m.rightArm, m.leftArm}) {
+            float dx = arm.x - m.body.x;
+            float dz = arm.z - m.body.z;
+            arm.x = m.body.x + dx * cos + dz * sin;
+            arm.z = m.body.z - dx * sin + dz * cos;
+            arm.yRot += twist;
+        }
+        m.rightArm.zRot = Mth.lerp(w, m.rightArm.zRot, 1.1f);
+        m.leftArm.zRot = Mth.lerp(w, m.leftArm.zRot, -1.1f);
+        m.body.yRot += twist;
+        m.head.yRot = Mth.clamp(m.head.yRot + 0.6f * spin, -Mth.HALF_PI, Mth.HALF_PI);
     }
 
     private static void tuck(PlayerModel<?> m, float w) {

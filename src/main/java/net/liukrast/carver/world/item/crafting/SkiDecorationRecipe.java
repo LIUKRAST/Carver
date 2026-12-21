@@ -1,7 +1,7 @@
 package net.liukrast.carver.world.item.crafting;
 
 import net.liukrast.carver.registry.CarverRecipeSerializers;
-import net.liukrast.carver.world.item.SkisItem;
+import net.liukrast.carver.world.item.SnowGearItem;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.BannerItem;
@@ -30,8 +30,8 @@ public class SkiDecorationRecipe extends CustomRecipe {
             if(stack.getItem() instanceof BannerItem) {
                 if(!banner.isEmpty()) return false;
                 banner = stack;
-            } else if(stack.getItem() instanceof SkisItem) {
-                if(!skis.isEmpty() || SkisItem.isDecorated(stack)) return false;
+            } else if(stack.getItem() instanceof SnowGearItem) {
+                if(!skis.isEmpty() || SnowGearItem.isDecorated(stack)) return false;
                 skis = stack;
             } else return false;
         }
@@ -45,7 +45,7 @@ public class SkiDecorationRecipe extends CustomRecipe {
         for(int i = 0; i < input.size(); i++) {
             ItemStack stack = input.getItem(i);
             if(stack.getItem() instanceof BannerItem) banner = stack;
-            else if(stack.getItem() instanceof SkisItem) skis = stack.copy();
+            else if(stack.getItem() instanceof SnowGearItem) skis = stack.copy();
         }
         if(skis.isEmpty() || banner.isEmpty()) return ItemStack.EMPTY;
         skis.set(DataComponents.BANNER_PATTERNS, banner.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY));

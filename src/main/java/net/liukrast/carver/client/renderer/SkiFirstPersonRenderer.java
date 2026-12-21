@@ -8,7 +8,7 @@ import net.liukrast.carver.client.model.SkiAnimation;
 import net.liukrast.carver.client.model.SkiModel;
 import net.liukrast.carver.physics.SkiPhysics;
 import net.liukrast.carver.physics.SkiState;
-import net.liukrast.carver.world.item.SkisItem;
+import net.liukrast.carver.world.item.SnowGearItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -26,21 +26,26 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 
 public final class SkiFirstPersonRenderer {
     private static SkiModel model;
-    private static SkiPatternRenderer patterns;
+    private static SkiPatternRenderer<SkiModel> patterns;
 
     private SkiFirstPersonRenderer() {}
+
+    public static boolean drawsHand(Player player, ItemStack held) {
+        if(!SkiPhysics.state(player).isActive() || SkiPhysics.isSnowboarding(player)) return false;
+        return held.isEmpty() || SkiAnimation.hidesHeldItems(player);
+    }
 
     public static void onRenderHand(RenderHandEvent event) {
         var mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if(player == null) return;
+        if(!drawsHand(player, event.getItemStack())) return;
         SkiState state = SkiPhysics.state(player);
-        if(!state.isActive() || SkiPhysics.isSnowboarding(player)) return;
-        if(!event.getItemStack().isEmpty() && !SkiAnimation.hidesHeldItems(player)) return;
         if(!(mc.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) return;
 
         HumanoidArm side = event.getHand() == InteractionHand.MAIN_HAND ? player.getMainArm() : player.getMainArm().getOpposite();
@@ -54,8 +59,8 @@ public final class SkiFirstPersonRenderer {
         return model;
     }
 
-    private static SkiPatternRenderer patterns() {
-        if(patterns == null) patterns = new SkiPatternRenderer(Minecraft.getInstance().getEntityModels());
+    private static SkiPatternRenderer<SkiModel> patterns() {
+        if(patterns == null) patterns = SkiPatternRenderer.skis(Minecraft.getInstance().getEntityModels());
         return patterns;
     }
 
@@ -134,7 +139,7 @@ public final class SkiFirstPersonRenderer {
         arm.translateAndRotate(ps);
         skiModel.renderPoleInHand(ps, buffer.getBuffer(skiModel.renderType(SkiModel.TEXTURE)), light, right, poleTilt);
         ItemStack skis = player.getItemBySlot(EquipmentSlot.FEET);
-        if(SkisItem.isDecorated(skis)) {
+        if(SnowGearItem.isDecorated(skis)) {
             final float tilt = poleTilt;
             patterns().render(skis, buffer, (patternModel, vc, color) -> patternModel.renderPoleInHand(ps, vc, light, right, tilt, color));
         }

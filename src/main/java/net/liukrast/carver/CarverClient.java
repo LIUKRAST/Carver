@@ -18,6 +18,7 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 import net.liukrast.carver.client.renderer.SkiBodyTransform;
 import net.liukrast.carver.client.renderer.SkiLayer;
 import net.liukrast.carver.client.renderer.SkiPatternRenderer;
+import net.liukrast.carver.client.renderer.SnowboardItemRenderer;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.liukrast.carver.physics.SkiPhysics;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -48,8 +49,8 @@ public class CarverClient {
         container.registerConfig(ModConfig.Type.CLIENT, CarverClientConfig.SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
 
-        SnowGearModels.register(CarverItems.SKIS, models -> new SkiModel(models.bakeLayer(SkiModel.LAYER)).withPatterns(new SkiPatternRenderer(models)));
-        SnowGearModels.register(CarverItems.SNOWBOARD, models -> new SnowboardModel(models.bakeLayer(SnowboardModel.LAYER)));
+        SnowGearModels.register(CarverItems.SKIS, models -> new SkiModel(models.bakeLayer(SkiModel.LAYER)).withPatterns(SkiPatternRenderer.skis(models)));
+        SnowGearModels.register(CarverItems.SNOWBOARD, models -> new SnowboardModel(models.bakeLayer(SnowboardModel.LAYER)).withPatterns(SkiPatternRenderer.snowboard(models)));
 
         NeoForge.EVENT_BUS.addListener(this::movementInputUpdate);
         NeoForge.EVENT_BUS.addListener(SkiFirstPersonRenderer::onRenderHand);
@@ -106,11 +107,11 @@ public class CarverClient {
         }, CarverItems.SLED.get());
     }
 
-    private ModelItemRenderer snowboardRenderer;
+    private SnowboardItemRenderer snowboardRenderer;
     private ModelItemRenderer sledRenderer;
 
-    private ModelItemRenderer snowboardRenderer() {
-        if(snowboardRenderer == null) snowboardRenderer = new ModelItemRenderer(SnowboardModel.LAYER, SnowboardModel.TEXTURE, SnowboardModel::new, 0.6f);
+    private SnowboardItemRenderer snowboardRenderer() {
+        if(snowboardRenderer == null) snowboardRenderer = new SnowboardItemRenderer();
         return snowboardRenderer;
     }
 
@@ -129,7 +130,7 @@ public class CarverClient {
     @SubscribeEvent
     public void addLayers(EntityRenderersEvent.AddLayers event) {
         for(var skin : event.getSkins()) {
-            if(event.getSkin(skin) instanceof PlayerRenderer renderer) renderer.addLayer(new SkiLayer(renderer, event.getEntityModels()));
+            if(event.getSkin(skin) instanceof PlayerRenderer renderer) renderer.addLayer(new SkiLayer(renderer));
         }
     }
 

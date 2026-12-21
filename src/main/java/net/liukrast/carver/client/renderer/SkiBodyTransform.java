@@ -14,7 +14,6 @@ public final class SkiBodyTransform {
     private static final float MODEL_SCALE = 0.9375f;
     private static final float MODEL_OFFSET = 1.501f;
     private static final float TRICK_PIVOT = 0.9f;
-    public static final float BOARD_Y = 24 / 16f;
 
     private SkiBodyTransform() {}
 
@@ -46,10 +45,6 @@ public final class SkiBodyTransform {
         poseStack.mulPose(Axis.YP.rotationDegrees(180 - bodyRot));
         poseStack.scale(-MODEL_SCALE, -MODEL_SCALE, MODEL_SCALE);
         poseStack.translate(0, -MODEL_OFFSET, 0);
-    }
-
-    public static void applyBoard(PoseStack poseStack) {
-        poseStack.translate(0, BOARD_Y, 0);
     }
 
     public static void applySki(PoseStack poseStack, ModelPart leg, boolean flat) {

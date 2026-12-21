@@ -36,6 +36,7 @@ public class HumanoidModelMixin {
         if(!(((HumanoidModel<?>)(Object)this) instanceof PlayerModel<?> pm)) return;
         if(SkiAnimation.renderingFirstPersonHand) return;
         if(!SkiPhysics.state(player).isActive()) {
+            if(SkiAnimation.flyingPose(pm, player)) carver$skiPosed = true;
             SkiAnimation.carryPose(pm, player);
             return;
         }

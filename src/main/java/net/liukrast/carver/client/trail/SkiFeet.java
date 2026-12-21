@@ -2,6 +2,7 @@ package net.liukrast.carver.client.trail;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.liukrast.carver.client.model.SkiAnimation;
+import net.liukrast.carver.client.model.SnowboardModel;
 import net.liukrast.carver.client.renderer.SkiBodyTransform;
 import net.liukrast.carver.physics.SkiPhysics;
 import net.liukrast.carver.physics.SkiState;
@@ -33,7 +34,8 @@ public final class SkiFeet {
         SkiBodyTransform.applyModel(ps, player, SkiPhysics.bodyRot(player, state.getHeading()));
 
         if(SkiPhysics.isSnowboarding(player)) {
-            Vector3f c = ps.last().pose().transformPosition(0, SkiBodyTransform.BOARD_Y, 0, new Vector3f());
+            SnowboardModel.applyBoard(ps, m);
+            Vector3f c = ps.last().pose().transformPosition(0, 0, 0, new Vector3f());
             Vec3 center = new Vec3(player.getX() + c.x, player.getY() + c.y, player.getZ() + c.z);
             return new Vec3[]{center, center};
         }
