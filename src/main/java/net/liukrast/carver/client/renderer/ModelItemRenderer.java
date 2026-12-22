@@ -7,8 +7,6 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -19,15 +17,13 @@ import java.util.function.Function;
 @ParametersAreNonnullByDefault
 public class ModelItemRenderer extends BlockEntityWithoutLevelRenderer {
     private final ModelLayerLocation layer;
-    private final ResourceLocation texture;
     private final Function<ModelPart, Model> factory;
     private final float scale;
     private Model model;
 
-    public ModelItemRenderer(ModelLayerLocation layer, ResourceLocation texture, Function<ModelPart, Model> factory, float scale) {
+    public ModelItemRenderer(ModelLayerLocation layer, Function<ModelPart, Model> factory, float scale) {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
         this.layer = layer;
-        this.texture = texture;
         this.factory = factory;
         this.scale = scale;
     }
@@ -43,7 +39,7 @@ public class ModelItemRenderer extends BlockEntityWithoutLevelRenderer {
         poseStack.pushPose();
         poseStack.translate(0.5f, 0.5f, 0.5f);
         poseStack.scale(scale, -scale, -scale);
-        var vc = ItemRenderer.getFoilBufferDirect(buffer, model.renderType(texture), true, stack.hasFoil());
+        var vc = GearBuffers.item(stack, model.renderType(GearTextures.wood(stack.getItem())), buffer);
         model.renderToBuffer(poseStack, vc, packedLight, packedOverlay);
         poseStack.popPose();
     }

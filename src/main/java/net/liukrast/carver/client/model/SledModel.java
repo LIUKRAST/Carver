@@ -12,7 +12,6 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -20,7 +19,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 public class SledModel extends Model {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(CarverConstants.id("sled"), "main");
-    public static final ResourceLocation TEXTURE = CarverConstants.id("textures/entity/sled.png");
 
     private static final float LENGTH = 29;
 

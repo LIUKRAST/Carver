@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.liukrast.carver.world.item.SnowGearItem;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 
 public class SkiAnimation {
     public static boolean renderingFirstPersonHand;
@@ -28,6 +29,8 @@ public class SkiAnimation {
     public static final float CARRY_ARM_PITCH = -0.95f;
     public static final float TUCK_POLE_PITCH = -0.3f;
     public static final float SKI_CAPE_MAX_ANGLE = 25f;
+    private static final float LAYER_POSE_EPSILON = 1e-5f;
+    private static final Matrix4f LAYER_POSE = new Matrix4f();
 
     @Nullable
     public static HumanoidArm carryArm(Player player) {
@@ -66,9 +69,13 @@ public class SkiAnimation {
         arm.zRot = 0.05f * s;
     }
 
+    public static void captureLayerPose(PoseStack poseStack, LivingEntity entity) {
+        if(entity instanceof Player player && SkiPhysics.state(player).isActive()) LAYER_POSE.set(poseStack.last().pose());
+    }
+
     public static void followBody(PoseStack poseStack, EntityModel<?> model, LivingEntity entity) {
         if(!(model instanceof PlayerModel<?> pm) || !(entity instanceof Player player) || !SkiPhysics.state(player).isActive()) return;
-        pm.body.translateAndRotate(poseStack);
+        if(poseStack.last().pose().equals(LAYER_POSE, LAYER_POSE_EPSILON)) pm.body.translateAndRotate(poseStack);
     }
 
     public static float poleTilt(ModelPart arm, Player player, float partialTick) {

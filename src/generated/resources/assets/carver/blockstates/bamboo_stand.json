@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "carver:block/bamboo_stand",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "carver:block/bamboo_stand"
+    },
+    "facing=south": {
+      "model": "carver:block/bamboo_stand",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "carver:block/bamboo_stand",
+      "y": 270
+    }
+  }
+}

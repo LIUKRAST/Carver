@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "carver:block/mangrove_stand",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "carver:block/mangrove_stand"
+    },
+    "facing=south": {
+      "model": "carver:block/mangrove_stand",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "carver:block/mangrove_stand",
+      "y": 270
+    }
+  }
+}

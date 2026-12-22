@@ -13,12 +13,12 @@ public class CarverCreativeModeTabs {
     static {
         REGISTER.register("main_tab", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup." + CarverConstants.MOD_ID))
-                .icon(CarverItems.SKIS.asItem()::getDefaultInstance)
+                .icon(CarverItems.SKIS.get(CarverWood.DEFAULT).asItem()::getDefaultInstance)
                 .displayItems((pars, out) -> {
-                    out.accept(CarverItems.SKIS);
-                    out.accept(CarverItems.SNOWBOARD);
-                    out.accept(CarverItems.SLED);
-                    out.accept(CarverItems.STAND);
+                    CarverItems.SKIS.values().forEach(out::accept);
+                    CarverItems.SNOWBOARDS.values().forEach(out::accept);
+                    CarverItems.SLEDS.values().forEach(out::accept);
+                    CarverItems.STANDS.values().forEach(out::accept);
                 })
                 .build());
     }

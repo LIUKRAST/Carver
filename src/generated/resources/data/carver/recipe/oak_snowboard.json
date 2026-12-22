@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "carver:snowboard",
+  "key": {
+    "P": {
+      "item": "minecraft:oak_planks"
+    },
+    "S": {
+      "item": "minecraft:string"
+    }
+  },
+  "pattern": [
+    " PP",
+    "SPS",
+    "PP "
+  ],
+  "result": {
+    "count": 1,
+    "id": "carver:oak_snowboard"
+  }
+}

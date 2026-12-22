@@ -4,6 +4,7 @@ import net.liukrast.carver.CarverConfig;
 import net.liukrast.carver.CarverConstants;
 import net.liukrast.carver.physics.SkiPhysics;
 import net.liukrast.carver.registry.CarverItems;
+import net.liukrast.carver.registry.CarverWood;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -115,7 +116,7 @@ public class SkiCrashTests {
         for(int x = 0; x <= WALL_X; x++) helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
         if(wall != null) for(int y = 1; y <= 3; y++) helper.setBlock(new BlockPos(WALL_X, y, z), wall);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(CarverItems.SKIS.get()));
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(CarverItems.SKIS.get(CarverWood.DEFAULT).get()));
         player.setPos(helper.absoluteVec(new Vec3(1.5, 1, z + 0.5)));
         return player;
     }

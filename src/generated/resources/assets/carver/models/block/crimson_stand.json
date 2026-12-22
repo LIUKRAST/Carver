@@ -1,0 +1,7 @@
+{
+  "parent": "carver:block/template_stand",
+  "textures": {
+    "0": "carver:block/crimson_stand",
+    "particle": "carver:block/crimson_stand"
+  }
+}

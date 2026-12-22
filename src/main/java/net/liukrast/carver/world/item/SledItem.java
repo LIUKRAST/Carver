@@ -29,6 +29,7 @@ public class SledItem extends Item {
 
         var pos = hit.getLocation();
         SledEntity sled = new SledEntity(CarverEntityTypes.SLED.get(), level, pos.x, pos.y, pos.z);
+        sled.setItem(this);
         sled.setYRot(player.getYRot());
         if(!level.noCollision(sled, sled.getBoundingBox())) return InteractionResultHolder.fail(stack);
         if(!level.isClientSide) {

@@ -6,16 +6,15 @@ import com.mojang.math.Axis;
 import net.liukrast.carver.CarverConfig;
 import net.liukrast.carver.CarverConstants;
 import net.liukrast.carver.client.renderer.SkiBodyTransform;
-import net.liukrast.carver.client.renderer.SkiPatternRenderer;
+import net.liukrast.carver.client.renderer.GearBuffers;
+import net.liukrast.carver.client.renderer.GearTextures;
 import net.liukrast.carver.physics.SkiPhysics;
 import net.liukrast.carver.physics.SkiState;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -23,7 +22,6 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -31,13 +29,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 public class SkiModel extends Model implements SnowGearModel {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(CarverConstants.id("ski"), "main");
-    public static final ModelLayerLocation PATTERN_LAYER = new ModelLayerLocation(CarverConstants.id("ski"), "pattern");
-    public static final ResourceLocation TEXTURE = CarverConstants.id("textures/entity/ski.png");
 
     private final ModelPart ski;
     private final ModelPart pole;
-    @Nullable
-    private SkiPatternRenderer<SkiModel> patterns;
 
     public SkiModel(ModelPart root) {
         super(RenderType::entityCutoutNoCull);
@@ -45,15 +39,8 @@ public class SkiModel extends Model implements SnowGearModel {
         this.pole = root.getChild("pole");
     }
 
-    public static final int PATTERN_TEXTURE_WIDTH = 32;
-    public static final int PATTERN_TEXTURE_HEIGHT = 32;
-
     public static LayerDefinition createBodyLayer() {
         return LayerDefinition.create(createMesh(), 32, 32);
-    }
-
-    public static LayerDefinition createPatternLayer() {
-        return LayerDefinition.create(createMesh(), PATTERN_TEXTURE_WIDTH, PATTERN_TEXTURE_HEIGHT);
     }
 
     private static MeshDefinition createMesh() {
@@ -87,32 +74,23 @@ public class SkiModel extends Model implements SnowGearModel {
         pole.render(poseStack, buffer, packedLight, packedOverlay, color);
     }
 
-    public void renderSkiOnly(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-        ski.render(poseStack, buffer, packedLight, packedOverlay, color);
-    }
-
-    public void renderPoleOnly(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-        pole.render(poseStack, buffer, packedLight, packedOverlay, color);
+    public void renderSkiOnly(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay) {
+        ski.render(poseStack, buffer, packedLight, packedOverlay);
     }
 
     public void renderPoleInHand(PoseStack poseStack, VertexConsumer buffer, int packedLight, boolean rightArm, float tilt) {
-        renderPoleInHand(poseStack, buffer, packedLight, rightArm, tilt, -1);
-    }
-
-    public void renderPoleInHand(PoseStack poseStack, VertexConsumer buffer, int packedLight, boolean rightArm, float tilt, int color) {
         poseStack.pushPose();
         poseStack.translate(0, 8/16f, 0);
         if(tilt != 0) poseStack.mulPose(Axis.XP.rotation(tilt));
         poseStack.translate(rightArm ? 0.001f : -1.001f/16f, 0, 3/16f);
-        pole.render(poseStack, buffer, packedLight, OverlayTexture.NO_OVERLAY, color);
+        pole.render(poseStack, buffer, packedLight, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
     }
 
     public static final float TUCK_LEG_PITCH = 0.5f;
 
-    public SkiModel withPatterns(SkiPatternRenderer<SkiModel> patterns) {
-        this.patterns = patterns;
-        return this;
+    public RenderType renderType(ItemStack stack) {
+        return renderType(GearTextures.decorated(stack, GearTextures.SKI_PATTERNS));
     }
 
     private static final float CARRY_SHOULDER_X = 6f;
@@ -128,13 +106,10 @@ public class SkiModel extends Model implements SnowGearModel {
 
     @Override
     public void renderCarried(PlayerModel<?> rider, HumanoidArm side, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        var base = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
-        SkiPatternRenderer.LayerRenderer<SkiModel> geometry = (m, vc, color) -> m.renderCarriedPair(rider, side, poseStack, vc, packedLight, color);
-        if(patterns != null) patterns.renderWithPatterns(this, stack, buffer, base, geometry);
-        else geometry.render(this, base, -1);
+        renderCarriedPair(rider, side, poseStack, GearBuffers.worn(stack, renderType(stack), buffer), packedLight);
     }
 
-    private void renderCarriedPair(PlayerModel<?> rider, HumanoidArm side, PoseStack ps, VertexConsumer vc, int light, int color) {
+    private void renderCarriedPair(PlayerModel<?> rider, HumanoidArm side, PoseStack ps, VertexConsumer vc, int light) {
         float s = side == HumanoidArm.RIGHT ? 1 : -1;
         ps.pushPose();
         rider.body.translateAndRotate(ps);
@@ -142,9 +117,9 @@ public class SkiModel extends Model implements SnowGearModel {
         ps.mulPose(Axis.YP.rotationDegrees(s * CARRY_YAW));
         ps.mulPose(Axis.XP.rotationDegrees(CARRY_PITCH));
         ps.translate(0, 0, CARRY_CONTACT / 16f);
-        renderSkiOnly(ps, vc, light, OverlayTexture.NO_OVERLAY, color);
+        renderSkiOnly(ps, vc, light, OverlayTexture.NO_OVERLAY);
         ps.mulPose(Axis.ZP.rotationDegrees(180));
-        renderSkiOnly(ps, vc, light, OverlayTexture.NO_OVERLAY, color);
+        renderSkiOnly(ps, vc, light, OverlayTexture.NO_OVERLAY);
         ps.popPose();
     }
 
@@ -152,18 +127,14 @@ public class SkiModel extends Model implements SnowGearModel {
     public void renderStanding(ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
         poseStack.pushPose();
         poseStack.translate(0, 0, -2 / 16f);
-        var base = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
-        SkiPatternRenderer.LayerRenderer<SkiModel> geometry = (m, vc, color) -> {
-            for(int side = -1; side <= 1; side += 2) {
-                poseStack.pushPose();
-                poseStack.mulPose(Axis.YP.rotationDegrees(side * 90));
-                poseStack.mulPose(Axis.XP.rotationDegrees(90));
-                m.renderSkiOnly(poseStack, vc, packedLight, packedOverlay, color);
-                poseStack.popPose();
-            }
-        };
-        if(patterns != null) patterns.renderWithPatterns(this, stack, buffer, base, geometry);
-        else geometry.render(this, base, -1);
+        var vc = GearBuffers.worn(stack, renderType(stack), buffer);
+        for(int side = -1; side <= 1; side += 2) {
+            poseStack.pushPose();
+            poseStack.mulPose(Axis.YP.rotationDegrees(side * 90));
+            poseStack.mulPose(Axis.XP.rotationDegrees(90));
+            renderSkiOnly(poseStack, vc, packedLight, packedOverlay);
+            poseStack.popPose();
+        }
         poseStack.popPose();
     }
 
@@ -172,40 +143,34 @@ public class SkiModel extends Model implements SnowGearModel {
         boolean flat = SkiPhysics.state(player).isActive();
         float rightTilt = SkiAnimation.poleTilt(rider.rightArm, player, partialTick);
         float leftTilt = SkiAnimation.poleTilt(rider.leftArm, player, partialTick);
-        var base = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
-        SkiPatternRenderer.LayerRenderer<SkiModel> geometry = (m, vc, color) -> m.renderEquipment(rider, poseStack, vc, packedLight, color, flat, rightTilt, leftTilt);
-        if(patterns != null) patterns.renderWithPatterns(this, stack, buffer, base, geometry);
-        else geometry.render(this, base, -1);
+        renderEquipment(rider, poseStack, GearBuffers.worn(stack, renderType(stack), buffer), packedLight, flat, rightTilt, leftTilt);
     }
 
     @Override
     public void renderOnFeet(PlayerModel<?> rider, Player player, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         boolean flat = SkiPhysics.state(player).isActive();
-        var base = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
-        SkiPatternRenderer.LayerRenderer<SkiModel> geometry = (m, vc, color) -> m.renderSkis(rider, poseStack, vc, packedLight, color, flat);
-        if(patterns != null) patterns.renderWithPatterns(this, stack, buffer, base, geometry);
-        else geometry.render(this, base, -1);
+        renderSkis(rider, poseStack, GearBuffers.worn(stack, renderType(stack), buffer), packedLight, flat);
     }
 
-    private void renderEquipment(PlayerModel<?> rider, PoseStack ps, VertexConsumer vc, int light, int color, boolean flat, float rightTilt, float leftTilt) {
-        renderSkis(rider, ps, vc, light, color, flat);
-        renderPoleOnArm(rider.rightArm, ps, vc, light, true, color, rightTilt);
-        renderPoleOnArm(rider.leftArm, ps, vc, light, false, color, leftTilt);
+    private void renderEquipment(PlayerModel<?> rider, PoseStack ps, VertexConsumer vc, int light, boolean flat, float rightTilt, float leftTilt) {
+        renderSkis(rider, ps, vc, light, flat);
+        renderPoleOnArm(rider.rightArm, ps, vc, light, true, rightTilt);
+        renderPoleOnArm(rider.leftArm, ps, vc, light, false, leftTilt);
     }
 
-    private void renderSkis(PlayerModel<?> rider, PoseStack ps, VertexConsumer vc, int light, int color, boolean flat) {
+    private void renderSkis(PlayerModel<?> rider, PoseStack ps, VertexConsumer vc, int light, boolean flat) {
         for(ModelPart leg : new ModelPart[]{rider.rightLeg, rider.leftLeg}) {
             ps.pushPose();
             SkiBodyTransform.applySki(ps, leg, flat);
-            renderSkiOnly(ps, vc, light, OverlayTexture.NO_OVERLAY, color);
+            renderSkiOnly(ps, vc, light, OverlayTexture.NO_OVERLAY);
             ps.popPose();
         }
     }
 
-    private void renderPoleOnArm(ModelPart arm, PoseStack ps, VertexConsumer vc, int light, boolean isRightArm, int color, float tilt) {
+    private void renderPoleOnArm(ModelPart arm, PoseStack ps, VertexConsumer vc, int light, boolean isRightArm, float tilt) {
         ps.pushPose();
         arm.translateAndRotate(ps);
-        renderPoleInHand(ps, vc, light, isRightArm, tilt, color);
+        renderPoleInHand(ps, vc, light, isRightArm, tilt);
         ps.popPose();
     }
 

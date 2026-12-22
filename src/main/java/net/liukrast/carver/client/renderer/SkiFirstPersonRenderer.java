@@ -10,7 +10,6 @@ import net.liukrast.carver.client.model.SnowGearModel;
 import net.liukrast.carver.client.model.SnowGearModels;
 import net.liukrast.carver.physics.SkiPhysics;
 import net.liukrast.carver.physics.SkiState;
-import net.liukrast.carver.world.item.SnowGearItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
@@ -20,7 +19,6 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -43,7 +41,6 @@ public final class SkiFirstPersonRenderer {
 
     private static PlayerModel<Player> rider;
     private static SkiModel model;
-    private static SkiPatternRenderer<SkiModel> patterns;
 
     private SkiFirstPersonRenderer() {}
 
@@ -137,11 +134,6 @@ public final class SkiFirstPersonRenderer {
         return model;
     }
 
-    private static SkiPatternRenderer<SkiModel> patterns() {
-        if(patterns == null) patterns = SkiPatternRenderer.skis(Minecraft.getInstance().getEntityModels());
-        return patterns;
-    }
-
     private static void renderArm(PlayerRenderer renderer, AbstractClientPlayer player, SkiState state, HumanoidArm side,
                                   PoseStack ps, MultiBufferSource buffer, int light,
                                   float partialTick, float swingProgress, float equipProgress) {
@@ -218,12 +210,7 @@ public final class SkiFirstPersonRenderer {
         ps.scale(1, arm.xScale / arm.yScale, 1);
         ps.translate(0, HAND_Y / 16f * (arm.yScale / arm.xScale - 1), 0);
         ItemStack skis = player.getItemBySlot(EquipmentSlot.FEET);
-        var poleBuffer = ItemRenderer.getFoilBufferDirect(buffer, skiModel.renderType(SkiModel.TEXTURE), false, skis.hasFoil());
-        skiModel.renderPoleInHand(ps, poleBuffer, light, right, poleTilt);
-        if(SnowGearItem.isDecorated(skis)) {
-            final float tilt = poleTilt;
-            patterns().render(skis, buffer, (patternModel, vc, color) -> patternModel.renderPoleInHand(ps, vc, light, right, tilt, color));
-        }
+        skiModel.renderPoleInHand(ps, GearBuffers.worn(skis, skiModel.renderType(skis), buffer), light, right, poleTilt);
         ps.popPose();
         ps.popPose();
 

@@ -1,9 +1,8 @@
-- Ski stand: holds up to three pairs of skis or snowboards, leaning on their side
-- Skis and snowboard on your feet are now visible in first person (can be turned off)
-- Skis and snowboard held in the hand can be shown in the hand or on the shoulder in first person
-- The first person camera follows flips and spins (can be turned off)
-- Smaller arms while skiing in first person, with a new arm size option that replaces arm scale
-- Skis and snowboard no longer sink in powder snow, and slide on it like on snow
-- Frost Walker can be applied to skis and snowboard, and freezes the water in time even at high speed
-- Worn skis and poles now show the enchantment glint
-- Fixed held skis and snowboard being invisible in first person with Punchy!
+- Skis, snowboards, sleds and ski stands now come in every vanilla wood; the existing ones become spruce
+- Compatibility with Every Compat: skis, snowboards, sleds and ski stands in the woods added by other mods
+- Each recipe now uses the planks of its own wood, planks of different woods can no longer be mixed
+- Placed sleds keep the wood they were made of
+- The sled no longer sinks in powder snow, and its passengers do not freeze while riding over it
+- Fixed banner patterns not showing on the ski stand with Iris installed
+- Fixed the cape detaching from the back while skiing with Punchy! and Fluid & Foolish
+- Fixed the enchantment glint on held skis, snowboards and sleds being made of tiny lines

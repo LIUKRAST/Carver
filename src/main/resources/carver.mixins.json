@@ -13,6 +13,7 @@
     "ElytraLayerMixin",
     "ItemInHandLayerMixin",
     "HumanoidModelMixin",
+    "LivingEntityRendererMixin",
     "PlayerRendererMixin"
   ],
   "injectors": {

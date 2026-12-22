@@ -6,13 +6,17 @@ import net.liukrast.carver.physics.SkiPhysics;
 import net.liukrast.carver.registry.CarverBlocks;
 import net.liukrast.carver.registry.CarverEntityTypes;
 import net.liukrast.carver.registry.CarverItems;
+import net.liukrast.carver.registry.CarverWood;
 import net.liukrast.carver.world.entity.SledEntity;
 import net.liukrast.carver.world.item.crafting.SkiDecorationRecipe;
 import net.liukrast.carver.world.level.block.entity.StandBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.Mth;
@@ -26,11 +30,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -84,12 +92,12 @@ public class SnowGearTests {
     @GameTest(template = TEMPLATE)
     public static void bannerDecoratesSnowboard(GameTestHelper helper) {
         var recipe = new SkiDecorationRecipe(CraftingBookCategory.MISC);
-        ItemStack board = new ItemStack(CarverItems.SNOWBOARD.get());
+        ItemStack board = new ItemStack(CarverItems.SNOWBOARDS.get(CarverWood.DEFAULT).get());
         ItemStack banner = new ItemStack(Items.RED_BANNER);
         CraftingInput input = CraftingInput.of(2, 1, List.of(board, banner));
         if(!recipe.matches(input, helper.getLevel())) helper.fail("A snowboard and a banner do not match the decoration recipe");
         ItemStack result = recipe.assemble(input, helper.getLevel().registryAccess());
-        if(!result.is(CarverItems.SNOWBOARD.get()) || result.get(DataComponents.BASE_COLOR) != DyeColor.RED)
+        if(!result.is(CarverItems.SNOWBOARDS.get(CarverWood.DEFAULT).get()) || result.get(DataComponents.BASE_COLOR) != DyeColor.RED)
             helper.fail("Decorating gave " + result + " instead of a red snowboard");
         if(recipe.matches(CraftingInput.of(2, 1, List.of(result, banner)), helper.getLevel()))
             helper.fail("An already decorated snowboard was decorated again");
@@ -98,20 +106,20 @@ public class SnowGearTests {
 
     @GameTest(template = TEMPLATE)
     public static void snowboardCannotPush(GameTestHelper helper) {
-        if(pushSpeed(helper, CarverItems.SNOWBOARD.get(), 1) > 1.0E-3) helper.fail("The snowboard pushed forward");
+        if(pushSpeed(helper, CarverItems.SNOWBOARDS.get(CarverWood.DEFAULT).get(), 1) > 1.0E-3) helper.fail("The snowboard pushed forward");
         helper.succeed();
     }
 
     @GameTest(template = TEMPLATE)
     public static void skisCanPush(GameTestHelper helper) {
-        if(pushSpeed(helper, CarverItems.SKIS.get(), 1) <= 1.0E-3) helper.fail("The skis did not push forward");
+        if(pushSpeed(helper, CarverItems.SKIS.get(CarverWood.DEFAULT).get(), 1) <= 1.0E-3) helper.fail("The skis did not push forward");
         helper.succeed();
     }
 
     @GameTest(template = TEMPLATE)
     public static void snowboardStandsSideways(GameTestHelper helper) {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(CarverItems.SNOWBOARD.get()));
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(CarverItems.SNOWBOARDS.get(CarverWood.DEFAULT).get()));
         if(!SkiPhysics.isWearingSkis(player)) helper.fail("The snowboard does not count as snow gear");
         float offset = Mth.wrapDegrees(SkiPhysics.bodyRot(player, 30) - 30);
         if(Math.abs(offset - SkiPhysics.SNOWBOARD_STANCE) > 0.01f) helper.fail("Snowboard body offset is " + offset);
@@ -121,7 +129,7 @@ public class SnowGearTests {
     @GameTest(template = TEMPLATE)
     public static void standHoldsSnowGear(GameTestHelper helper) {
         BlockPos pos = new BlockPos(2, 1, 2);
-        helper.setBlock(pos, CarverBlocks.STAND.get());
+        helper.setBlock(pos, CarverBlocks.STANDS.get(CarverWood.DEFAULT).get());
         StandBlockEntity stand = helper.getBlockEntity(pos);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 
@@ -129,9 +137,9 @@ public class SnowGearTests {
         helper.useBlock(pos, player);
         if(stand.findSlot(0, false) != -1) helper.fail("The stand accepted a stick");
 
-        ItemStack skis = new ItemStack(CarverItems.SKIS.get());
+        ItemStack skis = new ItemStack(CarverItems.SKIS.get(CarverWood.DEFAULT).get());
         skis.setDamageValue(7);
-        ItemStack board = new ItemStack(CarverItems.SNOWBOARD.get());
+        ItemStack board = new ItemStack(CarverItems.SNOWBOARDS.get(CarverWood.DEFAULT).get());
         for(ItemStack gear : List.of(skis, board, board)) {
             player.setItemInHand(InteractionHand.MAIN_HAND, gear.copy());
             useStand(helper, pos, player, 0.9);
@@ -150,10 +158,64 @@ public class SnowGearTests {
 
         useStand(helper, pos, player, 0.9);
         helper.getLevel().destroyBlock(helper.absolutePos(pos), true);
-        helper.assertItemEntityCountIs(CarverItems.SKIS.get(), pos, 2, 1);
-        helper.assertItemEntityCountIs(CarverItems.SNOWBOARD.get(), pos, 2, 2);
-        helper.assertItemEntityPresent(CarverItems.STAND.get(), pos, 2);
+        helper.assertItemEntityCountIs(CarverItems.SKIS.get(CarverWood.DEFAULT).get(), pos, 2, 1);
+        helper.assertItemEntityCountIs(CarverItems.SNOWBOARDS.get(CarverWood.DEFAULT).get(), pos, 2, 2);
+        helper.assertItemEntityPresent(CarverItems.STANDS.get(CarverWood.DEFAULT).get(), pos, 2);
         helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void oldIdsBecomeSpruce(GameTestHelper helper) {
+        for(String name : List.of("skis", "snowboard", "sled", "stand")) {
+            Item item = BuiltInRegistries.ITEM.get(CarverConstants.id(name));
+            if(!BuiltInRegistries.ITEM.getKey(item).equals(CarverConstants.id("spruce_" + name))) helper.fail("The old item " + name + " became " + item);
+        }
+        CompoundTag tag = new CompoundTag();
+        tag.putString("id", "carver:skis");
+        tag.putInt("count", 1);
+        ItemStack skis = ItemStack.parseOptional(helper.getLevel().registryAccess(), tag);
+        if(!skis.is(CarverItems.SKIS.get(CarverWood.SPRUCE).get())) helper.fail("Old saved skis became " + skis);
+        CompoundTag state = new CompoundTag();
+        state.putString("Name", "carver:stand");
+        BlockState stand = NbtUtils.readBlockState(helper.getLevel().holderLookup(Registries.BLOCK), state);
+        if(!stand.is(CarverBlocks.STANDS.get(CarverWood.SPRUCE).get())) helper.fail("An old saved stand became " + stand);
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void sledKeepsItsWood(GameTestHelper helper) {
+        SledEntity sled = new SledEntity(CarverEntityTypes.SLED.get(), helper.getLevel());
+        if(sled.getItem() != CarverItems.SLEDS.get(CarverWood.DEFAULT).get()) helper.fail("A new sled is made of " + sled.getItem());
+        Item cherry = CarverItems.SLEDS.get(CarverWood.CHERRY).get();
+        sled.setItem(cherry);
+        CompoundTag tag = sled.saveWithoutId(new CompoundTag());
+        SledEntity loaded = new SledEntity(CarverEntityTypes.SLED.get(), helper.getLevel());
+        loaded.load(tag);
+        if(loaded.getItem() != cherry) helper.fail("A cherry sled was loaded as " + loaded.getItem());
+        tag.remove("item");
+        loaded.load(tag);
+        if(loaded.getItem() != CarverItems.SLEDS.get(CarverWood.DEFAULT).get()) helper.fail("An old sled was loaded as " + loaded.getItem());
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void everyWoodHasRecipes(GameTestHelper helper) {
+        var recipes = helper.getLevel().getRecipeManager();
+        for(CarverWood wood : CarverWood.values()) {
+            ItemStack p = new ItemStack(wood.planks()), s = new ItemStack(Items.STICK), t = new ItemStack(Items.STRING), i = new ItemStack(Items.IRON_INGOT), e = ItemStack.EMPTY;
+            assertCrafts(helper, recipes, CarverItems.SKIS.get(wood).get(), List.of(s, e, s, p, e, p, p, e, p));
+            assertCrafts(helper, recipes, CarverItems.SNOWBOARDS.get(wood).get(), List.of(e, p, p, t, p, t, p, p, e));
+            assertCrafts(helper, recipes, CarverItems.SLEDS.get(wood).get(), List.of(e, e, t, p, p, p, i, e, i));
+            assertCrafts(helper, recipes, CarverItems.STANDS.get(wood).get(), List.of(p, p, p, s, e, s, s, e, s));
+        }
+        helper.succeed();
+    }
+
+    private static void assertCrafts(GameTestHelper helper, RecipeManager recipes, Item result, List<ItemStack> grid) {
+        CraftingInput input = CraftingInput.of(3, 3, grid);
+        var matches = recipes.getRecipesFor(RecipeType.CRAFTING, input, helper.getLevel());
+        if(matches.size() != 1 || !matches.getFirst().value().assemble(input, helper.getLevel().registryAccess()).is(result))
+            helper.fail("Crafting " + result + " matched " + matches.stream().map(RecipeHolder::id).toList());
     }
 
     private static void useStand(GameTestHelper helper, BlockPos pos, Player player, double x) {
@@ -164,12 +226,43 @@ public class SnowGearTests {
     @GameTest(template = TEMPLATE)
     public static void gearFloatsOnPowderSnow(GameTestHelper helper) {
         for(int x = 0; x < 3; x++) for(int z = 0; z < 3; z++) for(int y = 0; y < 3; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.POWDER_SNOW);
-        for(Item gear : List.of(CarverItems.SKIS.get(), CarverItems.SNOWBOARD.get())) {
+        for(Item gear : List.of(CarverItems.SKIS.get(CarverWood.DEFAULT).get(), CarverItems.SNOWBOARDS.get(CarverWood.DEFAULT).get())) {
             if(dropOnPowderSnow(helper, gear, false, 0) < -1.0E-3) helper.fail(gear + " sank in powder snow");
             if(dropOnPowderSnow(helper, gear, true, 0) < -1.0E-3) helper.fail(gear + " sank in powder snow while tucking");
             if(dropOnPowderSnow(helper, gear, false, 10) < -1.0E-3) helper.fail(gear + " sank in powder snow after a jump");
         }
         if(dropOnPowderSnow(helper, Items.IRON_BOOTS, false, 0) > -0.1) helper.fail("Iron boots do not sink in powder snow anymore");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void sledFloatsOnPowderSnow(GameTestHelper helper) {
+        for(int x = 0; x < 8; x++) for(int z = 0; z < 3; z++) for(int y = 0; y < (x < 5 ? 2 : 3); y++) helper.setBlock(new BlockPos(x, y, z), Blocks.POWDER_SNOW);
+        SledEntity sled = CarverEntityTypes.SLED.get().create(helper.getLevel());
+        sled.setPos(helper.absoluteVec(new Vec3(1.5, 2.5, 1.5)));
+        double surface = helper.absoluteVec(new Vec3(0, 2, 0)).y;
+        helper.getLevel().addFreshEntity(sled);
+        Player rider = helper.makeMockPlayer(GameType.SURVIVAL);
+        rider.setPos(sled.position());
+        for(int i = 0; i < 20; i++) sled.tick();
+        if(!sled.onGround() || Math.abs(sled.getY() - surface) > 1.0E-3) helper.fail("The sled sank " + (surface - sled.getY()) + " in powder snow");
+
+        double startX = sled.getX();
+        Vec3 push = helper.absoluteVec(new Vec3(1, 0, 0)).subtract(helper.absoluteVec(Vec3.ZERO)).scale(0.3);
+        sled.setYRot((float) (Math.atan2(-push.x, push.z) * 180 / Math.PI));
+        sled.setDeltaMovement(push);
+        for(int i = 0; i < 5; i++) sled.tick();
+        if(sled.position().subtract(startX, sled.getY(), sled.getZ()).length() < 1) helper.fail("The sled got stuck in powder snow");
+        if(sled.getY() < surface - 1.0E-3) helper.fail("The moving sled sank " + (surface - sled.getY()) + " in powder snow");
+        sled.move(MoverType.SELF, push.scale(10).add(0, -0.05, 0));
+        if(Math.abs(sled.getY() - surface - 1) > 1.0E-3) helper.fail("The sled did not climb a powder snow step: " + (sled.getY() - surface));
+
+        if(!rider.startRiding(sled, true)) helper.fail("The player cannot ride the sled");
+        sled.positionRider(rider);
+        rider.rideTick();
+        if(rider.isInPowderSnow || rider.getTicksFrozen() > 0) helper.fail("The rider freezes in the powder snow under the sled");
+        rider.stopRiding();
+        sled.discard();
         helper.succeed();
     }
 
@@ -191,7 +284,7 @@ public class SnowGearTests {
             helper.setBlock(new BlockPos(x, 0, z), water ? Blocks.WATER : Blocks.STONE);
         }
         var frostWalker = helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.FROST_WALKER);
-        ItemStack skis = new ItemStack(CarverItems.SKIS.get());
+        ItemStack skis = new ItemStack(CarverItems.SKIS.get(CarverWood.DEFAULT).get());
         if(!skis.supportsEnchantment(frostWalker)) helper.fail("The skis do not support Frost Walker");
 
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);

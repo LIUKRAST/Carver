@@ -4,3 +4,4 @@ build/
 .idea/
 repo/
 libs/
+src/generated/resources/.cache/

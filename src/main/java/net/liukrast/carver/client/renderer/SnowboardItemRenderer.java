@@ -5,7 +5,6 @@ import net.liukrast.carver.client.model.SnowboardModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -23,8 +22,7 @@ public class SnowboardItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     @Override
     public void onResourceManagerReload(ResourceManager resourceManager) {
-        var models = Minecraft.getInstance().getEntityModels();
-        model = new SnowboardModel(models.bakeLayer(SnowboardModel.LAYER)).withPatterns(SkiPatternRenderer.snowboard(models));
+        model = new SnowboardModel(Minecraft.getInstance().getEntityModels().bakeLayer(SnowboardModel.LAYER));
     }
 
     @Override
@@ -35,8 +33,7 @@ public class SnowboardItemRenderer extends BlockEntityWithoutLevelRenderer {
         poseStack.pushPose();
         poseStack.translate(0.5f, 0.5f, 0.5f);
         poseStack.scale(SCALE, -SCALE, -SCALE);
-        var base = ItemRenderer.getFoilBufferDirect(buffer, model.renderType(SnowboardModel.TEXTURE), true, stack.hasFoil());
-        model.renderDecorated(stack, poseStack, buffer, base, packedLight, packedOverlay);
+        model.renderToBuffer(poseStack, GearBuffers.item(stack, model.renderType(stack), buffer), packedLight, packedOverlay);
         poseStack.popPose();
     }
 }

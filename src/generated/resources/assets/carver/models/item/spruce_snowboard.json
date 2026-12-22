@@ -1,0 +1,6 @@
+{
+  "parent": "carver:item/template_snowboard",
+  "textures": {
+    "particle": "minecraft:block/spruce_planks"
+  }
+}

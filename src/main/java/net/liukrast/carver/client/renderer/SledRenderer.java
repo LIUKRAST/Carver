@@ -36,13 +36,13 @@ public class SledRenderer extends EntityRenderer<SledEntity> {
         float damage = Math.max(0, entity.getDamage() - partialTick);
         if(hurt > 0) poseStack.mulPose(Axis.XP.rotationDegrees(Mth.sin(hurt) * hurt * damage / 10f * entity.getHurtDir()));
         poseStack.scale(-1, -1, 1);
-        model.renderToBuffer(poseStack, buffer.getBuffer(model.renderType(SledModel.TEXTURE)), packedLight, OverlayTexture.NO_OVERLAY);
+        model.renderToBuffer(poseStack, buffer.getBuffer(model.renderType(getTextureLocation(entity))), packedLight, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
     }
 
     @Override
     public ResourceLocation getTextureLocation(SledEntity entity) {
-        return SledModel.TEXTURE;
+        return GearTextures.wood(entity.getItem());
     }
 }

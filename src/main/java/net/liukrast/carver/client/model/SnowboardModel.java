@@ -4,11 +4,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.liukrast.carver.CarverConstants;
-import net.liukrast.carver.client.renderer.SkiPatternRenderer;
+import net.liukrast.carver.client.renderer.GearBuffers;
+import net.liukrast.carver.client.renderer.GearTextures;
 import net.liukrast.carver.physics.SkiState;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
@@ -23,10 +23,8 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -35,11 +33,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 public class SnowboardModel extends Model implements SnowGearModel {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(CarverConstants.id("snowboard"), "main");
-    public static final ResourceLocation TEXTURE = CarverConstants.id("textures/entity/snowboard.png");
 
     private final ModelPart board;
-    @Nullable
-    private SkiPatternRenderer<SnowboardModel> patterns;
 
     public SnowboardModel(ModelPart root) {
         super(RenderType::entityCutoutNoCull);
@@ -64,15 +59,8 @@ public class SnowboardModel extends Model implements SnowGearModel {
         return LayerDefinition.create(mesh, 32, 32);
     }
 
-    public SnowboardModel withPatterns(SkiPatternRenderer<SnowboardModel> patterns) {
-        this.patterns = patterns;
-        return this;
-    }
-
-    public void renderDecorated(ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, VertexConsumer base, int packedLight, int packedOverlay) {
-        SkiPatternRenderer.LayerRenderer<SnowboardModel> geometry = (m, vc, color) -> m.renderToBuffer(poseStack, vc, packedLight, packedOverlay, color);
-        if(patterns != null) patterns.renderWithPatterns(this, stack, buffer, base, geometry);
-        else geometry.render(this, base, -1);
+    public RenderType renderType(ItemStack stack) {
+        return renderType(GearTextures.decorated(stack, GearTextures.SNOWBOARD_PATTERNS));
     }
 
     @Override
@@ -108,8 +96,7 @@ public class SnowboardModel extends Model implements SnowGearModel {
         poseStack.translate(-s * CARRY_SHOULDER_X / 16f, CARRY_HEIGHT / 16f, CARRY_BACK / 16f);
         poseStack.mulPose(Axis.XP.rotationDegrees(-CARRY_PITCH));
         poseStack.mulPose(Axis.ZP.rotationDegrees(s * 90));
-        var vc = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
-        renderDecorated(stack, poseStack, buffer, vc, packedLight, OverlayTexture.NO_OVERLAY);
+        renderToBuffer(poseStack, GearBuffers.worn(stack, renderType(stack), buffer), packedLight, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
     }
 
@@ -121,8 +108,7 @@ public class SnowboardModel extends Model implements SnowGearModel {
         poseStack.translate(0, 12 / 16f, -1 / 16f);
         poseStack.mulPose(Axis.ZP.rotationDegrees(90));
         poseStack.mulPose(Axis.XP.rotationDegrees(90));
-        var vc = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
-        renderDecorated(stack, poseStack, buffer, vc, packedLight, packedOverlay);
+        renderToBuffer(poseStack, GearBuffers.worn(stack, renderType(stack), buffer), packedLight, packedOverlay);
         poseStack.popPose();
     }
 
@@ -135,8 +121,7 @@ public class SnowboardModel extends Model implements SnowGearModel {
     public void renderOnFeet(PlayerModel<?> rider, Player player, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         applyBoard(poseStack, rider);
-        var vc = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
-        renderDecorated(stack, poseStack, buffer, vc, packedLight, OverlayTexture.NO_OVERLAY);
+        renderToBuffer(poseStack, GearBuffers.worn(stack, renderType(stack), buffer), packedLight, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
     }
 

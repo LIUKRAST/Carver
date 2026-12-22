@@ -1,0 +1,6 @@
+{
+  "parent": "carver:item/template_skis",
+  "textures": {
+    "particle": "minecraft:block/birch_planks"
+  }
+}

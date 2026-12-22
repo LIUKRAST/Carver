@@ -1,0 +1,6 @@
+{
+  "parent": "carver:item/template_sled",
+  "textures": {
+    "particle": "minecraft:block/acacia_planks"
+  }
+}

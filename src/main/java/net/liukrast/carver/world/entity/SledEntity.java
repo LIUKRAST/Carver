@@ -5,6 +5,13 @@ import net.liukrast.carver.physics.SkiPhysics;
 import net.liukrast.carver.physics.SkiSurface;
 import net.liukrast.carver.physics.SkiTerrain;
 import net.liukrast.carver.registry.CarverItems;
+import net.liukrast.carver.registry.CarverWood;
+import net.liukrast.carver.world.item.SledItem;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -29,6 +36,8 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 public class SledEntity extends VehicleEntity {
+    private static final EntityDataAccessor<ItemStack> DATA_ITEM = SynchedEntityData.defineId(SledEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final String ITEM_KEY = "item";
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final double GROUND_STICK = 0.05;
     private static final double SNAP_DISTANCE = 0.6;
@@ -118,8 +127,26 @@ public class SledEntity extends VehicleEntity {
     }
 
     @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_ITEM, new ItemStack(defaultItem()));
+    }
+
+    private static Item defaultItem() {
+        return CarverItems.SLEDS.get(CarverWood.DEFAULT).get();
+    }
+
+    public void setItem(Item item) {
+        entityData.set(DATA_ITEM, new ItemStack(item));
+    }
+
+    public Item getItem() {
+        return getDropItem();
+    }
+
+    @Override
     protected Item getDropItem() {
-        return CarverItems.SLED.get();
+        return entityData.get(DATA_ITEM).getItem();
     }
 
     @Override
@@ -231,7 +258,7 @@ public class SledEntity extends VehicleEntity {
         else setDeltaMovement(Vec3.ZERO);
         if(level().isClientSide) {
             normalO = normal;
-            Vec3 target = onGround() ? new SkiTerrain(level(), getY()).normal(getX(), getZ(), CarverConfig.MAX_SLOPE.get()) : UP;
+            Vec3 target = onGround() ? new SkiTerrain(this).normal(getX(), getZ(), CarverConfig.MAX_SLOPE.get()) : UP;
             normal = normal.lerp(target, 0.3).normalize();
             sinkLiftO = sinkLift;
             sinkLift += (SkiPhysics.sinkDepth(this) - sinkLift) * SkiPhysics.SINK_LIFT_SMOOTHING;
@@ -280,7 +307,7 @@ public class SledEntity extends VehicleEntity {
     }
 
     private Vec3 groundVelocity(Vec3 velocity, float forwardInput) {
-        Vec3 normal = new SkiTerrain(level(), getY()).normal(getX(), getZ(), CarverConfig.MAX_SLOPE.get());
+        Vec3 normal = new SkiTerrain(this).normal(getX(), getZ(), CarverConfig.MAX_SLOPE.get());
         float yaw = getYRot() * Mth.DEG_TO_RAD;
         Vec3 heading = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         Vec3 forward = heading.subtract(normal.scale(heading.dot(normal))).normalize();
@@ -349,8 +376,13 @@ public class SledEntity extends VehicleEntity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {}
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        tag.putString(ITEM_KEY, BuiltInRegistries.ITEM.getKey(getItem()).toString());
+    }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {}
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        ResourceLocation id = ResourceLocation.tryParse(tag.getString(ITEM_KEY));
+        setItem(BuiltInRegistries.ITEM.getOptional(id).filter(SledItem.class::isInstance).orElseGet(SledEntity::defaultItem));
+    }
 }
