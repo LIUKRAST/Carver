@@ -4,8 +4,10 @@ import it.unimi.dsi.fastutil.longs.Long2DoubleOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 public class SkiTerrain {
     private static final double SAMPLE_OFFSET = 0.75;
@@ -14,12 +16,22 @@ public class SkiTerrain {
 
     private final BlockGetter level;
     private final double refY;
+    private final CollisionContext context;
     private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
     private final Long2DoubleOpenHashMap columns = new Long2DoubleOpenHashMap();
 
     public SkiTerrain(BlockGetter level, double refY) {
+        this(level, refY, CollisionContext.empty());
+    }
+
+    public SkiTerrain(Entity entity) {
+        this(entity.level(), entity.getY(), CollisionContext.of(entity));
+    }
+
+    private SkiTerrain(BlockGetter level, double refY, CollisionContext context) {
         this.level = level;
         this.refY = refY;
+        this.context = context;
     }
 
     public double height(double x, double z) {
@@ -56,7 +68,7 @@ public class SkiTerrain {
         int bottom = Mth.floor(refY - MAX_DROP);
         for(int y = top; y >= bottom; y--) {
             pos.set(x, y, z);
-            var shape = level.getBlockState(pos).getCollisionShape(level, pos);
+            var shape = level.getBlockState(pos).getCollisionShape(level, pos, context);
             if(shape.isEmpty()) continue;
             double h = y + shape.max(Direction.Axis.Y);
             return h > refY + MAX_RISE ? refY : h;

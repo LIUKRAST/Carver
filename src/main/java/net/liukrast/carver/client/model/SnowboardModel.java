@@ -96,6 +96,11 @@ public class SnowboardModel extends Model implements SnowGearModel {
     private static final float CARRY_PITCH = 35f;
 
     @Override
+    public float carriedTilt() {
+        return 50;
+    }
+
+    @Override
     public void renderCarried(PlayerModel<?> rider, HumanoidArm side, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         float s = side == HumanoidArm.RIGHT ? 1 : -1;
         poseStack.pushPose();
@@ -109,7 +114,25 @@ public class SnowboardModel extends Model implements SnowGearModel {
     }
 
     @Override
+    public void renderStanding(ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
+        poseStack.pushPose();
+        poseStack.translate((2 + BINDING_INFLATE + 1) / 32f, 0, -4 / 16f);
+        poseStack.mulPose(Axis.YP.rotationDegrees(90));
+        poseStack.translate(0, 12 / 16f, -1 / 16f);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(90));
+        poseStack.mulPose(Axis.XP.rotationDegrees(90));
+        var vc = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
+        renderDecorated(stack, poseStack, buffer, vc, packedLight, packedOverlay);
+        poseStack.popPose();
+    }
+
+    @Override
     public void renderOnRider(PlayerModel<?> rider, Player player, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, float partialTick) {
+        renderOnFeet(rider, player, stack, poseStack, buffer, packedLight);
+    }
+
+    @Override
+    public void renderOnFeet(PlayerModel<?> rider, Player player, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         applyBoard(poseStack, rider);
         var vc = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());

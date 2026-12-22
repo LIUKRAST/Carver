@@ -1,10 +1,9 @@
-- Snowboard: worn in the feet slot, sideways stance, carried on the shoulder when held
-- Sled: ridable by two players, with snow physics, clickable along its whole length
-- Air tricks: hold jump with W/S to flip and A/D to spin; bad landings make you bail
-- Ski jump: hold forward in the air to spread the skis and glide
-- Slide sideways along ice rails after a spin
-- Push can be turned on or off for skis, snowboard and sled (off on snowboard by default)
-- Banner patterns on skis and snowboards now include every vanilla pattern
-- The body leans into the hill when crossing a slope, trails follow the skis
-- Compatibility with Entity Model Features and Punchy!
-- Fixed crash damage never applying
+- Ski stand: holds up to three pairs of skis or snowboards, leaning on their side
+- Skis and snowboard on your feet are now visible in first person (can be turned off)
+- Skis and snowboard held in the hand can be shown in the hand or on the shoulder in first person
+- The first person camera follows flips and spins (can be turned off)
+- Smaller arms while skiing in first person, with a new arm size option that replaces arm scale
+- Skis and snowboard no longer sink in powder snow, and slide on it like on snow
+- Frost Walker can be applied to skis and snowboard, and freezes the water in time even at high speed
+- Worn skis and poles now show the enchantment glint
+- Fixed held skis and snowboard being invisible in first person with Punchy!

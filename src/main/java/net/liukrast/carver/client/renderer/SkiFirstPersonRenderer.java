@@ -6,17 +6,21 @@ import net.liukrast.carver.CarverClientConfig;
 import net.liukrast.carver.CarverConfig;
 import net.liukrast.carver.client.model.SkiAnimation;
 import net.liukrast.carver.client.model.SkiModel;
+import net.liukrast.carver.client.model.SnowGearModel;
+import net.liukrast.carver.client.model.SnowGearModels;
 import net.liukrast.carver.physics.SkiPhysics;
 import net.liukrast.carver.physics.SkiState;
 import net.liukrast.carver.world.item.SnowGearItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -25,11 +29,19 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 public final class SkiFirstPersonRenderer {
+    private static final float HAND_Y = 10;
+
+    private static PlayerModel<Player> rider;
     private static SkiModel model;
     private static SkiPatternRenderer<SkiModel> patterns;
 
@@ -52,6 +64,72 @@ public final class SkiFirstPersonRenderer {
         renderArm(renderer, player, state, side, event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(),
                 event.getPartialTick(), event.getSwingProgress(), event.getEquipProgress());
         event.setCanceled(true);
+    }
+
+    private static void shrinkTowardsHand(ModelPart arm, float side, float size) {
+        float length = Mth.sqrt(size);
+        Vector3f hand = new Vector3f(-side, HAND_Y, 0);
+        Vector3f offset = new Vector3f(hand).sub(hand.x * size, hand.y * length, hand.z * size);
+        new Quaternionf().rotationZYX(arm.zRot, arm.yRot, arm.xRot).transform(offset);
+        arm.setPos(arm.x + offset.x, arm.y + offset.y, arm.z + offset.z);
+        arm.xScale = arm.zScale = size;
+        arm.yScale = length;
+    }
+
+    public static boolean hidesInHand(ItemDisplayContext context) {
+        Player player = Minecraft.getInstance().player;
+        return context.firstPerson() && player != null && CarverClientConfig.carriesOnShoulder() && SkiAnimation.carryArm(player) != null;
+    }
+
+    public static void renderCarriedGear(RenderLevelStageEvent event) {
+        if(event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || !CarverClientConfig.carriesOnShoulder()) return;
+        var mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if(player == null || mc.options.hideGui || player.isSleeping() || event.getCamera().isDetached() || event.getCamera().getEntity() != player) return;
+        HumanoidArm side = SkiAnimation.carryArm(player);
+        if(side == null) return;
+        ItemStack carried = side == player.getMainArm() ? player.getMainHandItem() : player.getOffhandItem();
+        SnowGearModel gear = SnowGearModels.get(carried);
+        if(gear == null) return;
+
+        PlayerModel<Player> rider = rider();
+        SkiAnimation.resetPose(rider);
+        PoseStack ps = event.getPoseStack();
+        ps.pushPose();
+        SkiBodyTransform.applyModelAtEyes(ps, event.getCamera().getYRot(), gear.carriedTilt() + CarverClientConfig.CARRIED_GEAR_TILT.get().floatValue());
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        gear.renderCarried(rider, side, carried, ps, mc.renderBuffers().bufferSource(), mc.getEntityRenderDispatcher().getPackedLightCoords(player, partialTick));
+        ps.popPose();
+    }
+
+    private static PlayerModel<Player> rider() {
+        if(rider == null) rider = new PlayerModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
+        return rider;
+    }
+
+    public static void renderWornGear(RenderLevelStageEvent event) {
+        if(event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || !CarverClientConfig.SHOW_WORN_GEAR.get()) return;
+        var mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if(player == null || event.getCamera().isDetached() || event.getCamera().getEntity() != player) return;
+        SkiState state = SkiPhysics.state(player);
+        ItemStack worn = player.getItemBySlot(EquipmentSlot.FEET);
+        SnowGearModel gear = SnowGearModels.get(worn);
+        if(gear == null || !state.isActive()) return;
+
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        PlayerModel<Player> rider = rider();
+        SkiAnimation.setupAnim(rider, player, 0, 0, player.tickCount + partialTick, 0, 0);
+
+        Vec3 offset = player.getPosition(partialTick).subtract(event.getCamera().getPosition());
+        PoseStack ps = event.getPoseStack();
+        ps.pushPose();
+        ps.translate(offset.x, offset.y, offset.z);
+        SkiBodyTransform.apply(ps, state, partialTick);
+        SkiBodyTransform.applyModel(ps, player, SkiPhysics.bodyRot(player, state.getHeading(partialTick)));
+        var buffer = mc.renderBuffers().bufferSource();
+        gear.renderOnFeet(rider, player, worn, ps, buffer, mc.getEntityRenderDispatcher().getPackedLightCoords(player, partialTick));
+        ps.popPose();
     }
 
     private static SkiModel model() {
@@ -120,14 +198,13 @@ public final class SkiFirstPersonRenderer {
         ps.mulPose(Axis.ZP.rotationDegrees(-6f * turn));
         ps.mulPose(Axis.YP.rotationDegrees(-12f * sideBrake));
         ps.translate(0, -0.6f * equipProgress, 0);
-        float scale = CarverClientConfig.ARM_SCALE.get().floatValue();
         ps.translate(0, 0, -CarverClientConfig.ARM_DISTANCE.get().floatValue());
-        ps.scale(scale, scale, scale);
         ps.mulPose(Axis.ZP.rotation(Mth.PI));
 
         arm.setPos(-s * x, y, z);
         arm.setRotation(pitch, -s * inward, s * outward);
         arm.visible = true;
+        shrinkTowardsHand(arm, s, CarverClientConfig.ARM_SIZE.get().floatValue());
         sleeve.copyFrom(arm);
         sleeve.visible = player.isModelPartShown(right ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE);
 
@@ -136,13 +213,18 @@ public final class SkiFirstPersonRenderer {
         sleeve.render(ps, buffer.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
 
         SkiModel skiModel = model();
+        ps.pushPose();
         arm.translateAndRotate(ps);
-        skiModel.renderPoleInHand(ps, buffer.getBuffer(skiModel.renderType(SkiModel.TEXTURE)), light, right, poleTilt);
+        ps.scale(1, arm.xScale / arm.yScale, 1);
+        ps.translate(0, HAND_Y / 16f * (arm.yScale / arm.xScale - 1), 0);
         ItemStack skis = player.getItemBySlot(EquipmentSlot.FEET);
+        var poleBuffer = ItemRenderer.getFoilBufferDirect(buffer, skiModel.renderType(SkiModel.TEXTURE), false, skis.hasFoil());
+        skiModel.renderPoleInHand(ps, poleBuffer, light, right, poleTilt);
         if(SnowGearItem.isDecorated(skis)) {
             final float tilt = poleTilt;
             patterns().render(skis, buffer, (patternModel, vc, color) -> patternModel.renderPoleInHand(ps, vc, light, right, tilt, color));
         }
+        ps.popPose();
         ps.popPose();
 
         arm.loadPose(armPose);

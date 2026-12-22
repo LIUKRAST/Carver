@@ -6,6 +6,8 @@ import net.liukrast.carver.client.model.SnowGearModels;
 import net.liukrast.carver.client.model.SnowboardModel;
 import net.liukrast.carver.client.renderer.ModelItemRenderer;
 import net.liukrast.carver.client.renderer.SledRenderer;
+import net.liukrast.carver.client.renderer.StandRenderer;
+import net.liukrast.carver.registry.CarverBlockEntityTypes;
 import net.liukrast.carver.registry.CarverEntityTypes;
 import net.liukrast.carver.client.renderer.SkiFirstPersonRenderer;
 import net.liukrast.carver.client.sound.SkiSoundManager;
@@ -54,6 +56,8 @@ public class CarverClient {
 
         NeoForge.EVENT_BUS.addListener(this::movementInputUpdate);
         NeoForge.EVENT_BUS.addListener(SkiFirstPersonRenderer::onRenderHand);
+        NeoForge.EVENT_BUS.addListener(SkiFirstPersonRenderer::renderWornGear);
+        NeoForge.EVENT_BUS.addListener(SkiFirstPersonRenderer::renderCarriedGear);
         NeoForge.EVENT_BUS.addListener(SkiSoundManager::tick);
         NeoForge.EVENT_BUS.addListener(SkiTrails::tick);
         NeoForge.EVENT_BUS.addListener(SkiTrails::render);
@@ -72,6 +76,7 @@ public class CarverClient {
     @SubscribeEvent
     public void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(CarverEntityTypes.SLED.get(), SledRenderer::new);
+        event.registerBlockEntityRenderer(CarverBlockEntityTypes.STAND.get(), StandRenderer::new);
     }
 
     @SubscribeEvent

@@ -6,6 +6,7 @@ import net.liukrast.carver.world.item.SledItem;
 import net.liukrast.carver.world.item.SnowGearItem;
 import net.liukrast.carver.world.item.SnowboardItem;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.neoforged.bus.api.IEventBus;
@@ -24,6 +25,8 @@ public class CarverItems {
             .component(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY)));
 
     public static final DeferredItem<SledItem> SLED = REGISTER.register("sled", () -> new SledItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<BlockItem> STAND = REGISTER.registerSimpleBlockItem(CarverBlocks.STAND);
 
     private CarverItems() {}
 

@@ -2,6 +2,8 @@ package net.liukrast.carver;
 
 import net.liukrast.carver.physics.SkiPhysics;
 import net.liukrast.carver.registry.CarverAttachmentTypes;
+import net.liukrast.carver.registry.CarverBlockEntityTypes;
+import net.liukrast.carver.registry.CarverBlocks;
 import net.liukrast.carver.registry.CarverCreativeModeTabs;
 import net.liukrast.carver.registry.CarverEntityTypes;
 import net.liukrast.carver.registry.CarverItems;
@@ -26,6 +28,8 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public class Carver {
 
     public Carver(IEventBus bus, ModContainer container) {
+        CarverBlocks.init(bus);
+        CarverBlockEntityTypes.init(bus);
         CarverItems.init(bus);
         CarverEntityTypes.init(bus);
         CarverCreativeModeTabs.init(bus);

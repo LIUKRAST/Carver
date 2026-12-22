@@ -122,6 +122,11 @@ public class SkiModel extends Model implements SnowGearModel {
     private static final float CARRY_CONTACT = 11f;
 
     @Override
+    public float carriedTilt() {
+        return 15;
+    }
+
+    @Override
     public void renderCarried(PlayerModel<?> rider, HumanoidArm side, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         var base = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
         SkiPatternRenderer.LayerRenderer<SkiModel> geometry = (m, vc, color) -> m.renderCarriedPair(rider, side, poseStack, vc, packedLight, color);
@@ -144,25 +149,57 @@ public class SkiModel extends Model implements SnowGearModel {
     }
 
     @Override
+    public void renderStanding(ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
+        poseStack.pushPose();
+        poseStack.translate(0, 0, -2 / 16f);
+        var base = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
+        SkiPatternRenderer.LayerRenderer<SkiModel> geometry = (m, vc, color) -> {
+            for(int side = -1; side <= 1; side += 2) {
+                poseStack.pushPose();
+                poseStack.mulPose(Axis.YP.rotationDegrees(side * 90));
+                poseStack.mulPose(Axis.XP.rotationDegrees(90));
+                m.renderSkiOnly(poseStack, vc, packedLight, packedOverlay, color);
+                poseStack.popPose();
+            }
+        };
+        if(patterns != null) patterns.renderWithPatterns(this, stack, buffer, base, geometry);
+        else geometry.render(this, base, -1);
+        poseStack.popPose();
+    }
+
+    @Override
     public void renderOnRider(PlayerModel<?> rider, Player player, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, float partialTick) {
         boolean flat = SkiPhysics.state(player).isActive();
         float rightTilt = SkiAnimation.poleTilt(rider.rightArm, player, partialTick);
         float leftTilt = SkiAnimation.poleTilt(rider.leftArm, player, partialTick);
-        var base = buffer.getBuffer(renderType(TEXTURE));
+        var base = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
         SkiPatternRenderer.LayerRenderer<SkiModel> geometry = (m, vc, color) -> m.renderEquipment(rider, poseStack, vc, packedLight, color, flat, rightTilt, leftTilt);
         if(patterns != null) patterns.renderWithPatterns(this, stack, buffer, base, geometry);
         else geometry.render(this, base, -1);
     }
 
+    @Override
+    public void renderOnFeet(PlayerModel<?> rider, Player player, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        boolean flat = SkiPhysics.state(player).isActive();
+        var base = ItemRenderer.getFoilBufferDirect(buffer, renderType(TEXTURE), false, stack.hasFoil());
+        SkiPatternRenderer.LayerRenderer<SkiModel> geometry = (m, vc, color) -> m.renderSkis(rider, poseStack, vc, packedLight, color, flat);
+        if(patterns != null) patterns.renderWithPatterns(this, stack, buffer, base, geometry);
+        else geometry.render(this, base, -1);
+    }
+
     private void renderEquipment(PlayerModel<?> rider, PoseStack ps, VertexConsumer vc, int light, int color, boolean flat, float rightTilt, float leftTilt) {
+        renderSkis(rider, ps, vc, light, color, flat);
+        renderPoleOnArm(rider.rightArm, ps, vc, light, true, color, rightTilt);
+        renderPoleOnArm(rider.leftArm, ps, vc, light, false, color, leftTilt);
+    }
+
+    private void renderSkis(PlayerModel<?> rider, PoseStack ps, VertexConsumer vc, int light, int color, boolean flat) {
         for(ModelPart leg : new ModelPart[]{rider.rightLeg, rider.leftLeg}) {
             ps.pushPose();
             SkiBodyTransform.applySki(ps, leg, flat);
             renderSkiOnly(ps, vc, light, OverlayTexture.NO_OVERLAY, color);
             ps.popPose();
         }
-        renderPoleOnArm(rider.rightArm, ps, vc, light, true, color, rightTilt);
-        renderPoleOnArm(rider.leftArm, ps, vc, light, false, color, leftTilt);
     }
 
     private void renderPoleOnArm(ModelPart arm, PoseStack ps, VertexConsumer vc, int light, boolean isRightArm, int color, float tilt) {

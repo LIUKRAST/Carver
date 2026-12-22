@@ -13,7 +13,7 @@ import org.joml.Vector3f;
 public final class SkiBodyTransform {
     private static final float MODEL_SCALE = 0.9375f;
     private static final float MODEL_OFFSET = 1.501f;
-    private static final float TRICK_PIVOT = 0.9f;
+    public static final float TRICK_PIVOT = 0.9f;
 
     private SkiBodyTransform() {}
 
@@ -34,9 +34,12 @@ public final class SkiBodyTransform {
         float spin = state.getSpin(partialTick);
         if(flip == 0 && spin == 0) return;
         poseStack.translate(0, TRICK_PIVOT, 0);
-        poseStack.mulPose(Axis.YP.rotationDegrees(-spin));
-        poseStack.mulPose(new Quaternionf().rotationAxis(-flip * Mth.DEG_TO_RAD, -Mth.cos(yaw), 0, -Mth.sin(yaw)));
+        poseStack.mulPose(trickRotation(flip, spin, yaw));
         poseStack.translate(0, -TRICK_PIVOT, 0);
+    }
+
+    public static Quaternionf trickRotation(float flip, float spin, float yaw) {
+        return Axis.YP.rotationDegrees(-spin).mul(new Quaternionf().rotationAxis(-flip * Mth.DEG_TO_RAD, -Mth.cos(yaw), 0, -Mth.sin(yaw)));
     }
 
     public static void applyModel(PoseStack poseStack, Player player, float bodyRot) {
@@ -45,6 +48,13 @@ public final class SkiBodyTransform {
         poseStack.mulPose(Axis.YP.rotationDegrees(180 - bodyRot));
         poseStack.scale(-MODEL_SCALE, -MODEL_SCALE, MODEL_SCALE);
         poseStack.translate(0, -MODEL_OFFSET, 0);
+    }
+
+    public static void applyModelAtEyes(PoseStack poseStack, float yaw, float tilt) {
+        poseStack.mulPose(Axis.YP.rotationDegrees(180 - yaw));
+        poseStack.scale(-MODEL_SCALE, -MODEL_SCALE, MODEL_SCALE);
+        poseStack.mulPose(Axis.XP.rotationDegrees(-tilt));
+        poseStack.translate(0, Player.DEFAULT_EYE_HEIGHT / MODEL_SCALE - MODEL_OFFSET, 0);
     }
 
     public static void applySki(PoseStack poseStack, ModelPart leg, boolean flat) {

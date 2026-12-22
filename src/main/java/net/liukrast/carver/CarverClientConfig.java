@@ -1,6 +1,10 @@
 package net.liukrast.carver;
 
+import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.TranslatableEnum;
+
+import java.util.Locale;
 
 public class CarverClientConfig {
     public static final ModConfigSpec SPEC;
@@ -11,8 +15,12 @@ public class CarverClientConfig {
     public static final ModConfigSpec.DoubleValue SLOPE_LEAN;
     public static final ModConfigSpec.DoubleValue SPRAY_PARTICLES;
     public static final ModConfigSpec.BooleanValue VIEW_BOBBING;
-    public static final ModConfigSpec.DoubleValue ARM_SCALE;
+    public static final ModConfigSpec.DoubleValue ARM_SIZE;
     public static final ModConfigSpec.DoubleValue ARM_DISTANCE;
+    public static final ModConfigSpec.BooleanValue SHOW_WORN_GEAR;
+    public static final ModConfigSpec.EnumValue<CarriedGearView> CARRIED_GEAR_VIEW;
+    public static final ModConfigSpec.DoubleValue CARRIED_GEAR_TILT;
+    public static final ModConfigSpec.BooleanValue TRICK_CAMERA;
     public static final ModConfigSpec.DoubleValue SKI_VOLUME;
     public static final ModConfigSpec.BooleanValue WIND_SOUND;
     public static final ModConfigSpec.IntValue TRAIL_DURATION;
@@ -31,8 +39,12 @@ public class CarverClientConfig {
         builder.pop();
 
         builder.push("firstPerson");
-        ARM_SCALE = builder.comment("Size of the arms holding the poles in first person").defineInRange("armScale", 0.8, 0.3, 1.5);
+        ARM_SIZE = builder.comment("Size of the arms and poles in first person, 1 is the size of the player model").defineInRange("armSize", 0.6, 0.3, 1.5);
         ARM_DISTANCE = builder.comment("How far the arms are pushed away from the camera in first person, in blocks").defineInRange("armDistance", 0.1, -0.3, 0.6);
+        SHOW_WORN_GEAR = builder.comment("Show the skis or the snowboard on your feet in first person").define("showWornGear", true);
+        CARRIED_GEAR_VIEW = builder.comment("How the skis or the snowboard you hold are shown in first person: on the shoulder as in third person, or in the hand like any other item").defineEnum("carriedGearView", CarriedGearView.HAND);
+        CARRIED_GEAR_TILT = builder.comment("Raises (or lowers, if negative) the gear carried on the shoulder in the first person view, in degrees").defineInRange("carriedGearTilt", 0.0, -45, 45);
+        TRICK_CAMERA = builder.comment("Rotate the first person camera with the body during flips and spins").define("trickCamera", true);
         builder.pop();
 
         builder.push("sounds");
@@ -46,6 +58,19 @@ public class CarverClientConfig {
         builder.pop();
 
         SPEC = builder.build();
+    }
+
+    public enum CarriedGearView implements TranslatableEnum {
+        SHOULDER, HAND;
+
+        @Override
+        public Component getTranslatedName() {
+            return Component.translatable("carver.configuration.carriedGearView." + name().toLowerCase(Locale.ROOT));
+        }
+    }
+
+    public static boolean carriesOnShoulder() {
+        return CARRIED_GEAR_VIEW.get() == CarriedGearView.SHOULDER;
     }
 
     private CarverClientConfig() {}

@@ -19,6 +19,12 @@ public interface SnowGearModel {
 
     void renderOnRider(PlayerModel<?> rider, Player player, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, float partialTick);
 
+    float carriedTilt();
+
+    void renderOnFeet(PlayerModel<?> rider, Player player, ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight);
+
+    void renderStanding(ItemStack stack, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay);
+
     static void position(ModelPart part, float w, float x, float y, float z) {
         part.x = Mth.lerp(w, part.x, x);
         part.y = Mth.lerp(w, part.y, y);

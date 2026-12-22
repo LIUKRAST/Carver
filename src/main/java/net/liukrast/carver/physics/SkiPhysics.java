@@ -175,6 +175,7 @@ public class SkiPhysics {
         double y0 = player.getY();
         Vec3 motion = grounded ? new Vec3(velocity.x, Math.min(velocity.y, 0) - GROUND_STICK, velocity.z) : velocity;
         player.setDeltaMovement(velocity);
+        if(grounded) SkiFrost.freezePath(player, motion);
         player.move(MoverType.SELF, motion);
         if(player.horizontalCollision) detectCrash(state, velocity, player.getDeltaMovement());
 
@@ -322,7 +323,7 @@ public class SkiPhysics {
         for(BlockPos pos : BlockPos.betweenClosed(Mth.floor(probe.minX), Mth.floor(probe.minY), Mth.floor(probe.minZ),
                 Mth.floor(probe.maxX), Mth.floor(probe.maxY), Mth.floor(probe.maxZ))) {
             BlockState block = level.getBlockState(pos);
-            var shape = block.getCollisionShape(level, pos);
+            var shape = block.getCollisionShape(level, pos, CollisionContext.of(player));
             if(shape.isEmpty() || shape.toAabbs().stream().noneMatch(box -> box.move(pos).intersects(probe))) continue;
             double h = block.is(SkiSurface.SOFT_CRASH) ? CarverConfig.SOFT_CRASH_MULTIPLIER.get() : 1;
             hardness = Math.max(hardness, h);
@@ -371,7 +372,7 @@ public class SkiPhysics {
     }
 
     private static Vec3 groundVelocity(Player player, SkiState state, Vec3 velocity, Vec3 heading, double drag, boolean braking, boolean sideBraking) {
-        Vec3 normal = new SkiTerrain(player.level(), player.getY()).normal(player.getX(), player.getZ(), CarverConfig.MAX_SLOPE.get());
+        Vec3 normal = new SkiTerrain(player).normal(player.getX(), player.getZ(), CarverConfig.MAX_SLOPE.get());
         Vec3 forward = heading.subtract(normal.scale(heading.dot(normal))).normalize();
         Vec3 side = normal.cross(forward).normalize();
         SkiSurface surface = state.surface;
@@ -425,7 +426,7 @@ public class SkiPhysics {
     private static void updateVisualOffset(Player player, SkiState state, float displacement) {
         float target = 0;
         if(player.onGround()) {
-            double surface = new SkiTerrain(player.level(), player.getY()).height(player.getX(), player.getZ());
+            double surface = new SkiTerrain(player).height(player.getX(), player.getZ());
             float blend = Mth.clamp((float) player.getDeltaMovement().horizontalDistance() / VISUAL_BLEND_SPEED, 0, 1);
             target = blend * Mth.clamp((float) (surface - player.getY()), -MAX_GROUND_VISUAL_OFFSET, MAX_GROUND_VISUAL_OFFSET);
         }
@@ -472,7 +473,7 @@ public class SkiPhysics {
         boolean grounded = player.onGround();
         int side = state.getSideBrakeDirection();
 
-        Vec3 normal = grounded ? new SkiTerrain(player.level(), player.getY()).normal(player.getX(), player.getZ(), CarverConfig.MAX_SLOPE.get()) : UP;
+        Vec3 normal = grounded ? new SkiTerrain(player).normal(player.getX(), player.getZ(), CarverConfig.MAX_SLOPE.get()) : UP;
         state.normal = state.normal.lerp(normal, 0.3).normalize();
 
         double accel;
@@ -526,6 +527,18 @@ public class SkiPhysics {
         if(Math.abs(state.spin) < 0.5f) state.spin = 0;
     }
 
+    private static void settleCamera(SkiState state) {
+        state.cameraFlipO = Mth.wrapDegrees(state.cameraFlip);
+        state.cameraSpinO = Mth.wrapDegrees(state.cameraSpin);
+        state.cameraFlip = settled(state.cameraFlipO);
+        state.cameraSpin = settled(state.cameraSpinO);
+    }
+
+    private static float settled(float angle) {
+        float next = angle * (1 - SPIN_SETTLE);
+        return Math.abs(next) < 0.5f ? 0 : next;
+    }
+
     private static float trickAmount(float velocity, double maxSpeed) {
         if(maxSpeed <= 0) return 0;
         return Mth.clamp(velocity / (float) maxSpeed, -1, 1);
@@ -538,6 +551,7 @@ public class SkiPhysics {
             state.flip = state.flipO = 0;
             state.flipVelocity = 0;
             state.spinVelocity = 0;
+            settleCamera(state);
             settleSpin(state, SkiSurface.at(player) == SkiSurface.ICE);
             return;
         }
@@ -548,6 +562,10 @@ public class SkiPhysics {
         state.spinVelocity += (spinTarget - state.spinVelocity) * accel;
         state.flip += state.flipVelocity;
         state.spin += state.spinVelocity;
+        state.cameraFlipO = state.cameraFlip;
+        state.cameraSpinO = state.cameraSpin;
+        state.cameraFlip += state.flipVelocity;
+        state.cameraSpin += state.spinVelocity;
     }
 
     private static void sprayParticles(Player player, SkiState state, double dx, double dz, double speed, int side) {
@@ -640,6 +658,8 @@ public class SkiPhysics {
         state.pushAnim = state.pushAnimO = 0;
         state.flip = state.flipO = state.flipVelocity = 0;
         state.spin = state.spinO = state.spinVelocity = 0;
+        state.cameraFlip = state.cameraFlipO = 0;
+        state.cameraSpin = state.cameraSpinO = 0;
         state.airAnim = state.airAnimO = 0;
         state.flipAnim = state.flipAnimO = 0;
         state.spinAnim = state.spinAnimO = 0;

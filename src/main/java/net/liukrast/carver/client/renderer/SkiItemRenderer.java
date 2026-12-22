@@ -36,6 +36,7 @@ public class SkiItemRenderer extends BlockEntityWithoutLevelRenderer {
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
         if(context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND) return;
+        if(SkiFirstPersonRenderer.hidesInHand(context)) return;
         if(model == null) onResourceManagerReload(Minecraft.getInstance().getResourceManager());
 
         poseStack.pushPose();

@@ -18,6 +18,7 @@ public class CarverCreativeModeTabs {
                     out.accept(CarverItems.SKIS);
                     out.accept(CarverItems.SNOWBOARD);
                     out.accept(CarverItems.SLED);
+                    out.accept(CarverItems.STAND);
                 })
                 .build());
     }

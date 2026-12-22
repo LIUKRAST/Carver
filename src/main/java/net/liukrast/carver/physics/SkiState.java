@@ -66,6 +66,10 @@ public class SkiState {
     float spin;
     float spinO;
     float spinVelocity;
+    float cameraFlip;
+    float cameraFlipO;
+    float cameraSpin;
+    float cameraSpinO;
     float airAnim;
     float airAnimO;
     float flipAnim;
@@ -171,6 +175,14 @@ public class SkiState {
 
     public float getFlip(float partialTick) {
         return Mth.lerp(partialTick, flipO, flip);
+    }
+
+    public float getCameraFlip(float partialTick) {
+        return Mth.lerp(partialTick, cameraFlipO, cameraFlip);
+    }
+
+    public float getCameraSpin(float partialTick) {
+        return Mth.lerp(partialTick, cameraSpinO, cameraSpin);
     }
 
     public float getSpin(float partialTick) {
